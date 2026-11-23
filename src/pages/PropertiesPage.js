@@ -6,19 +6,20 @@ import Icon from '../components/Icon';
 import SelectField from '../components/SelectField';
 import useAsync from '../hooks/useAsync';
 import usePropertyActions from '../hooks/usePropertyActions';
-import { formatArea, formatMoney, propertyStatus } from '../lib';
+import { formatArea, formatMoney, isRented, propertyStatus } from '../lib';
 import { getMyProperties } from '../services/advisor';
+import { getAllProperties, getUsers } from '../services/admin';
 import './PropertiesPage.css';
 
 const STATUS_OPTIONS = [
   ['disponible', 'Disponible'],
-  ['negociacion', 'En negociación'],
+  ['apartado', 'Apartado'],
   ['vendido', 'Vendido'],
   ['alquilado', 'Alquilado'],
   ['inactivo', 'Inactivo'],
 ];
 
-function PropertyCard({ property: p, onEdit, onDeactivate, onReactivate }) {
+function PropertyCard({ property: p, advisorName, onEdit, onDeactivate, onReactivate, onEndRental }) {
   const status = propertyStatus(p);
   return (
     <article className={`o-card c-prop ${p.activo === false ? 'is-inactive' : ''}`}>
@@ -31,6 +32,7 @@ function PropertyCard({ property: p, onEdit, onDeactivate, onReactivate }) {
           label={p.titulo}
           items={[
             { label: 'Editar', icon: 'edit', onSelect: onEdit },
+            ...(onEndRental && isRented(p) ? [{ label: 'Terminar alquiler', icon: 'key', onSelect: onEndRental }] : []),
             p.activo === false
               ? { label: 'Reactivar', icon: 'eye', onSelect: onReactivate }
               : { label: 'Desactivar', icon: 'eyeOff', onSelect: onDeactivate, danger: true },
@@ -49,6 +51,7 @@ function PropertyCard({ property: p, onEdit, onDeactivate, onReactivate }) {
         {/* El enlace cubre toda la tarjeta (::after); el menú "···" queda por encima. */}
         <h2 className="c-prop__title"><Link className="c-prop__link" to={`/inmuebles/${p.id}`}>{p.titulo}</Link></h2>
         <p className="c-prop__place"><Icon name="pin" size={14} /> {p.ubicacion}</p>
+        {advisorName && <p className="c-prop__place"><Icon name="key" size={14} /> {advisorName}</p>}
         <ul className="c-prop__specs">
           {p.metros_cuadrados != null && <li><Icon name="area" size={14} /> {formatArea(p.metros_cuadrados)}</li>}
           {p.habitaciones != null && <li><Icon name="bed" size={14} /> {p.habitaciones} hab.</li>}
@@ -59,22 +62,30 @@ function PropertyCard({ property: p, onEdit, onDeactivate, onReactivate }) {
   );
 }
 
+// Asesor: sus inmuebles. Administrador: el inventario global, con el asesor captador de cada uno.
 export default function PropertiesPage({ user }) {
+  const admin = ['admin', 'ceo'].includes(user.role); // administrador o CEO
   const [version, setVersion] = useState(0); // sube tras guardar para volver a cargar la lista
-  const state = useAsync(() => getMyProperties(user.id), [user.id, version]);
-  const actions = usePropertyActions(user.id, () => setVersion((v) => v + 1));
-  const [filters, setFilters] = useState({ tipo: '', estado: '', operacion: '', q: '' });
+  const state = useAsync(
+    () => (admin ? Promise.all([getAllProperties(), getUsers()]) : getMyProperties(user.id).then((list) => [list, []])),
+    [user.id, admin, version],
+  );
+  const users = state.data?.[1] ?? [];
+  const advisors = users.filter((u) => u.rol === 2 && u.activo).map((u) => [u.id, u.nombre]);
+  const actions = usePropertyActions(user.id, () => setVersion((v) => v + 1), admin ? advisors : undefined);
+  const [filters, setFilters] = useState({ tipo: '', estado: '', operacion: '', asesor: '', q: '' });
   const set = (key) => (value) => setFilters((f) => ({ ...f, [key]: value }));
 
   return (
     <>
       <AsyncView state={state}>
-        {(properties) => {
+        {([properties]) => {
           const q = filters.q.trim().toLowerCase();
           const visible = properties.filter((p) =>
             (!filters.tipo || p.tipo === filters.tipo) &&
             (!filters.estado || propertyStatus(p).key === filters.estado) &&
             (!filters.operacion || p.inmueble_modalidad.some((m) => m.tipo_operacion === filters.operacion)) &&
+            (!filters.asesor || p.id_asesor === filters.asesor) &&
             (!q || p.titulo.toLowerCase().includes(q)));
           const types = [...new Set(properties.map((p) => p.tipo).filter(Boolean))].map((t) => [t, t]);
 
@@ -82,20 +93,20 @@ export default function PropertiesPage({ user }) {
             <>
               <div className="o-page-head">
                 <div>
-                  <p className="o-eyebrow">Cartera</p>
-                  <h1 className="o-title">Mis inmuebles<span className="o-count">{properties.length}</span></h1>
+                  <p className="o-eyebrow">{admin ? 'Inventario' : 'Cartera'}</p>
+                  <h1 className="o-title">{admin ? 'Inventario global' : 'Mis inmuebles'}<span className="o-count">{properties.length}</span></h1>
                 </div>
                 <button type="button" className="o-btn o-btn--lime" onClick={actions.create}>
                   <Icon name="plus" size={16} strokeWidth={2.5} /> Registrar inmueble
                 </button>
               </div>
               {actions.notice && <p className="o-notice" role="status">{actions.notice}</p>}
-              {actions.failure && <p className="o-error c-prop-failure" role="alert">{actions.failure}</p>}
 
-              <div className="o-filters">
+              <div className={`o-filters ${admin ? 'o-filters--wide' : ''}`}>
                 <SelectField id="f-tipo" label="Tipo" value={filters.tipo} onChange={set('tipo')} options={types} placeholder="Todos" />
                 <SelectField id="f-estado" label="Estado comercial" value={filters.estado} onChange={set('estado')} options={STATUS_OPTIONS} placeholder="Todos" />
                 <SelectField id="f-op" label="Operación" value={filters.operacion} onChange={set('operacion')} options={[['venta', 'Venta'], ['alquiler', 'Alquiler']]} placeholder="Todos" />
+                {admin && <SelectField id="f-asesor" label="Asesor" value={filters.asesor} onChange={set('asesor')} options={users.filter((u) => u.rol === 2).map((u) => [u.id, u.nombre])} placeholder="Todos" />}
                 <div className="o-field">
                   <label className="o-field__label" htmlFor="f-q">Buscar</label>
                   <div className="o-field__control">
@@ -111,13 +122,15 @@ export default function PropertiesPage({ user }) {
                     <PropertyCard
                       key={p.id}
                       property={p}
+                      advisorName={admin ? users.find((u) => u.id === p.id_asesor)?.nombre ?? 'Sin asesor' : undefined}
                       onEdit={() => actions.edit(p)}
                       onDeactivate={() => actions.deactivate(p)}
                       onReactivate={() => actions.reactivate(p)}
+                      onEndRental={admin ? () => actions.endRental(p) : undefined}
                     />
                   ))}
                 </div>
-              ) : <p className="o-card o-empty">{properties.length ? 'Ningún inmueble coincide con los filtros.' : 'Aún no tienes inmuebles captados.'}</p>}
+              ) : <p className="o-card o-empty">{properties.length ? 'Ningún inmueble coincide con los filtros.' : (admin ? 'Aún no hay inmuebles registrados.' : 'Aún no tienes inmuebles captados.')}</p>}
             </>
           );
         }}

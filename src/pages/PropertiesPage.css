@@ -173,7 +173,3 @@
 .c-prop.is-inactive .c-prop__body {
   opacity: 0.6;
 }
-
-.c-prop-failure {
-  margin-bottom: 16px;
-}

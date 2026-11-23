@@ -1,0 +1,150 @@
+/* Formulario de negociación: usa las secciones de PropertyForm.css y agrega estas piezas */
+.c-deal-form__fixed {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  padding: 10px 14px;
+  border-radius: 12px;
+  background: var(--color-bg);
+  color: var(--color-ink);
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.c-deal-form__people {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0 0 12px;
+  padding: 0;
+  list-style: none;
+}
+
+.c-deal-form__person {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 10px 8px 14px;
+  border: 1px solid var(--color-border);
+  border-radius: 12px;
+}
+
+.c-deal-form__name {
+  flex: 1;
+  min-width: 0;
+  color: var(--color-ink);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.c-deal-form__link {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--color-blue);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.c-deal-form__remove {
+  display: inline-grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 30px;
+  height: 30px;
+  border: 0;
+  border-radius: 8px;
+  background: var(--color-bg);
+  color: var(--color-muted);
+  cursor: pointer;
+}
+
+.c-deal-form__remove:hover {
+  color: var(--color-danger);
+}
+
+.c-deal-form__switch {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 12px;
+  color: var(--color-ink);
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.c-deal-form__switch input {
+  width: 18px;
+  height: 18px;
+  accent-color: var(--color-navy);
+}
+
+.c-deal-form__row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+/* Reparto de la comisión: tarjeta azul como los precios del detalle */
+.c-split {
+  padding: 18px 20px;
+  border-radius: 16px;
+  background: var(--color-navy);
+  color: #fff;
+}
+
+.c-split__total {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  margin: 0 0 12px;
+  color: rgba(255, 255, 255, 0.72);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.c-split__total strong {
+  color: #fff;
+  font-size: 22px;
+}
+
+.c-split__list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+}
+
+.c-split__list div {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 13px;
+}
+
+.c-split__list dt {
+  color: rgba(255, 255, 255, 0.72);
+}
+
+.c-split__list dd {
+  margin: 0;
+  color: var(--color-lime);
+  font-weight: 700;
+}
+
+.c-split__moves {
+  margin: 12px 0 0;
+  padding-top: 12px;
+  border-top: 1px solid rgba(255, 255, 255, 0.14);
+  color: rgba(255, 255, 255, 0.72);
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.c-split__moves strong {
+  color: #fff;
+}

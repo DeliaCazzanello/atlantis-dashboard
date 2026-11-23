@@ -32,10 +32,6 @@
   color: var(--color-danger);
 }
 
-.c-detail__failure {
-  margin-bottom: 16px;
-}
-
 .c-detail__inactive {
   display: flex;
   align-items: center;

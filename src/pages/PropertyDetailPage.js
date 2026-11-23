@@ -4,9 +4,10 @@ import AsyncView from '../components/AsyncView';
 import Icon from '../components/Icon';
 import useAsync from '../hooks/useAsync';
 import usePropertyActions from '../hooks/usePropertyActions';
-import { formatArea, formatMoney, initials, propertyStatus } from '../lib';
+import { formatArea, formatMoney, initials, isRented, propertyStatus } from '../lib';
 import { getMyProperty } from '../services/advisor';
 import { getMyProfile } from '../services/users';
+import { getProperty, getUsers } from '../services/admin';
 import './PropertyDetailPage.css';
 
 // Fotos del inmueble: una grande y miniaturas para cambiarla.
@@ -59,7 +60,7 @@ function Person({ title, icon, name, role, email, phone, whatsapp }) {
   );
 }
 
-function Detail({ property: p, advisor, actions }) {
+function Detail({ property: p, advisor, actions, eyebrow, admin }) {
   const status = propertyStatus(p);
   const inactive = p.activo === false;
   const photos = p.imagenes.length ? p.imagenes : [p.foto];
@@ -75,7 +76,7 @@ function Detail({ property: p, advisor, actions }) {
     <>
       <div className="o-page-head">
         <div className="c-detail__head">
-          <p className="o-eyebrow">Mis inmuebles</p>
+          <p className="o-eyebrow">{eyebrow}</p>
           <h1 className="o-title">{p.titulo}</h1>
           <p className="c-detail__place">
             <Icon name="pin" size={15} /> {p.ubicacion}
@@ -86,6 +87,11 @@ function Detail({ property: p, advisor, actions }) {
           <button type="button" className="o-btn o-btn--navy" onClick={() => actions.edit(p)}>
             <Icon name="edit" size={15} /> Editar
           </button>
+          {admin && isRented(p) && (
+            <button type="button" className="o-btn o-btn--ghost" onClick={() => actions.endRental(p)}>
+              <Icon name="key" size={15} /> Terminar alquiler
+            </button>
+          )}
           {inactive ? (
             <button type="button" className="o-btn o-btn--lime" onClick={() => actions.reactivate(p)}>
               <Icon name="eye" size={15} /> Reactivar
@@ -98,7 +104,6 @@ function Detail({ property: p, advisor, actions }) {
         </div>
       </div>
       {actions.notice && <p className="o-notice" role="status">{actions.notice}</p>}
-      {actions.failure && <p className="o-error c-detail__failure" role="alert">{actions.failure}</p>}
       {inactive && (
         <p className="c-detail__inactive"><Icon name="eyeOff" size={15} /> Este inmueble está inactivo: no aparece en el catálogo de Atlantis.</p>
       )}
@@ -169,13 +174,21 @@ export default function PropertyDetailPage({ user }) {
   const { id } = useParams();
   const navigate = useNavigate();
   const location = useLocation();
+  const admin = ['admin', 'ceo'].includes(user.role); // administrador o CEO
   const [version, setVersion] = useState(0); // sube tras guardar para volver a cargar el inmueble
-  const actions = usePropertyActions(user.id, () => setVersion((v) => v + 1));
+  // [inmueble, asesor a cargo, asesores para elegir captador (solo admin)].
   // El perfil del asesor es opcional: si falla, la ficha se muestra igual sin esa tarjeta.
   const state = useAsync(
-    () => Promise.all([getMyProperty(user.id, id), getMyProfile(user.id).catch(() => null)]),
-    [user.id, id, version],
+    () => (admin
+      ? Promise.all([getProperty(id), getUsers()]).then(([property, users]) => {
+        const a = users.find((u) => u.id === property?.id_asesor);
+        const advisors = users.filter((u) => u.rol === 2 && u.activo).map((u) => [u.id, u.nombre]);
+        return [property, a && { name: a.nombre, email: a.correo, phone: a.telefono, whatsapp: a.whatsapp }, advisors];
+      })
+      : Promise.all([getMyProperty(user.id, id), getMyProfile(user.id).catch(() => null)])),
+    [user.id, admin, id, version],
   );
+  const actions = usePropertyActions(user.id, () => setVersion((v) => v + 1), state.data?.[2]);
 
   // Vuelve a la lista (con sus filtros); si se entró directo por la URL, a Mis inmuebles.
   const goBack = () => (location.key === 'default' ? navigate('/inmuebles') : navigate(-1));
@@ -186,9 +199,9 @@ export default function PropertyDetailPage({ user }) {
         <Icon name="arrowLeft" size={16} /> Volver
       </button>
       <AsyncView state={state}>
-        {([property, advisor]) => (property ? <Detail property={property} advisor={advisor} actions={actions} /> : (
+        {([property, advisor]) => (property ? <Detail property={property} advisor={advisor} actions={actions} eyebrow={admin ? 'Inventario global' : 'Mis inmuebles'} admin={admin} /> : (
           <p className="o-card o-empty">
-            Este inmueble no existe o no está en tu cartera. <Link to="/inmuebles">Ver mis inmuebles</Link>
+            {admin ? 'Este inmueble no existe.' : 'Este inmueble no existe o no está en tu cartera.'} <Link to="/inmuebles">Ver inmuebles</Link>
           </p>
         ))}
       </AsyncView>

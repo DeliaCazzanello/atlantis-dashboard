@@ -5,6 +5,7 @@ import PropertyDetailPage from './PropertyDetailPage';
 import { getLocations, getMyProperties, getMyProperty, setPropertyActive } from '../services/advisor';
 import { getMyProfile } from '../services/users';
 
+jest.mock('../services/admin', () => ({ getAllProperties: jest.fn(), getUsers: jest.fn(), getProperty: jest.fn() }));
 jest.mock('../services/advisor', () => ({
   getMyProperties: jest.fn(),
   getMyProperty: jest.fn(),

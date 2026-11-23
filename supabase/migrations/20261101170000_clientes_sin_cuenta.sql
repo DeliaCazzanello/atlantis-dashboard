@@ -8,13 +8,12 @@
 --      el correo su ficha pasa a usar el id de su cuenta (usuario.id = auth.users.id, como espera la app),
 --      y todo lo que la referenciaba (inmuebles, negociaciones, favoritos…) la sigue por ON UPDATE CASCADE.
 --
--- IMPORTANTE: reemplaza private.crear_usuario_cliente(), el trigger de registro de atlantis-web.
--- Copia también este archivo a atlantis-web/supabase/migrations para que ambos repos queden iguales.
+-- Reemplaza private.crear_usuario_cliente(), el trigger de registro de atlantis-web.
 
 -- ---------------------------------------------------------------------------
 -- 1. Llaves foráneas
 -- ---------------------------------------------------------------------------
--- usuario ya no exige una cuenta en auth.users: las fichas sin cuenta son justamente las que crea el asesor.
+-- usuario no exige una cuenta en auth.users: las fichas sin cuenta son justamente las que crea el asesor.
 alter table public.usuario drop constraint if exists usuario_id_fkey;
 
 -- El propietario es una persona de public.usuario (con o sin cuenta), no una cuenta de auth.users.

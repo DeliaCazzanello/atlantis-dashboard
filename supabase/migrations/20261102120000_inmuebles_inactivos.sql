@@ -1,4 +1,4 @@
--- Los inmuebles ya no se borran: se desactivan.
+-- Los inmuebles se desactivan, no se borran.
 -- Borrar no sirve: negociacion y favorito apuntan al inmueble, y perderlo dejaría comisiones e historial
 -- sin su inmueble. Un inmueble inactivo sale del catálogo pero se conserva con todo lo que lo referencia.
 -- Se puede ejecutar más de una vez. Requiere 20261101120000 (atlantis-web) y 20261101150000.
@@ -40,6 +40,6 @@ create policy "catalogo: se ven los inmuebles activos"
   );
 
 -- La política de borrado de 20261101150000 se mantiene solo para deshacer un registro que falló
--- a medias (inmueble recién creado, sin negociaciones ni favoritos); el panel ya no ofrece eliminar.
+-- a medias (inmueble recién creado, sin negociaciones ni favoritos); el panel no ofrece eliminar.
 
 create index if not exists inmueble_activo_idx on public.inmueble (activo) where activo;

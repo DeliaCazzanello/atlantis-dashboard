@@ -1,8 +1,8 @@
 import supabase from '../supabase/client';
 
-// public.usuario.rol → rol de la app. Este panel solo conoce a los asesores: para él, una cuenta
+// public.usuario.rol → rol de la app. Este panel es de asesores y administradores: para él, una cuenta
 // de cliente (rol 1) no existe. Los clientes entran por atlantis-web.
-const ROLES = { 2: 'asesor' };
+const ROLES = { 2: 'asesor', 3: 'admin', 4: 'ceo' };
 
 // Mismo mensaje para contraseña incorrecta, cuenta inexistente y cuenta de cliente:
 // el panel no revela si un correo está registrado en Atlantis.
@@ -84,6 +84,26 @@ export async function login(email, password) {
   return toAppUser(data.user);
 }
 
+// "Crear cuenta" del dashboard: la base la registra como asesor por venir de aquí (origen 'dashboard',
+// ver 20261117120000_registro_asesores.sql). Si Supabase pide confirmar el correo devuelve null (la persona
+// confirma y luego inicia sesión); si no, devuelve el asesor con la sesión ya abierta.
+// Un correo ya registrado no da error (Supabase no lo revela): la persona recibe el mismo aviso.
+export async function signUp({ nombre, telefono, correo, password }) {
+  const { data, error } = await supabase.auth.signUp({
+    email: correo.trim().toLowerCase(),
+    password,
+    options: {
+      data: { nombre: nombre.trim(), telefono: telefono.trim(), origen: 'dashboard' },
+      emailRedirectTo: `${window.location.origin}/login`,
+    },
+  });
+  if (isRateLimited(error)) throw authError(TOO_MANY_EMAILS);
+  if (error?.code === 'weak_password') throw authError('La contraseña es muy débil. Usa al menos 6 caracteres.');
+  if (error?.code === 'email_address_invalid' || error?.code === 'validation_failed') throw authError('Escribe un correo válido.');
+  if (error) throw error;
+  return data.session ? toAppUser(data.user) : null;
+}
+
 // Cambia la contraseña tras comprobar la actual: con la sesión abierta en un equipo compartido
 // no basta para cambiarla. Volver a iniciar sesión también deja la sesión reciente, que Supabase
 // exige si está activo "Secure password change".
@@ -94,6 +114,13 @@ export async function changePassword(email, currentPassword, newPassword) {
   const { error } = await supabase.auth.updateUser({ password: newPassword });
   if (error?.code === 'same_password') throw authError('La nueva contraseña debe ser distinta de la actual.');
   if (error?.code === 'weak_password') throw authError('La nueva contraseña es muy débil. Usa al menos 6 caracteres.');
+  if (error) throw error;
+}
+
+// Primera contraseña de una cuenta invitada: el enlace del correo ya abrió la sesión.
+export async function setPassword(password) {
+  const { error } = await supabase.auth.updateUser({ password });
+  if (error?.code === 'weak_password') throw authError('La contraseña es muy débil. Usa al menos 6 caracteres.');
   if (error) throw error;
 }
 

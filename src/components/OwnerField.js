@@ -5,9 +5,10 @@ import { searchClients } from '../services/clients';
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
-// Propietario del inmueble: se busca entre los clientes registrados o se escribe uno nuevo.
-// value: { id?, nombre, correo, telefono } o null. Sin id = nuevo; se registra al guardar el inmueble.
-export default function OwnerField({ value, onChange }) {
+// Propietario del inmueble (o cliente de una negociación): se busca entre los clientes registrados
+// o se escribe uno nuevo. value: { id?, nombre, correo, telefono } o null. Sin id = nuevo; se registra al guardar.
+// role: cómo se nombra a la persona en los textos; id: prefijo de los ids de los campos.
+export default function OwnerField({ value, onChange, role = 'propietario', id = 'owner' }) {
   const [mode, setMode] = useState('search'); // 'search' | 'new'
   const [query, setQuery] = useState('');
   const [results, setResults] = useState(null); // null = aún no se busca
@@ -33,7 +34,7 @@ export default function OwnerField({ value, onChange }) {
     };
   }, [query]);
 
-  // Enter en estos campos no debe enviar el formulario del inmueble.
+  // Enter en estos campos no debe enviar el formulario que lo contiene.
   const noSubmit = (action) => (e) => {
     if (e.key !== 'Enter') return;
     e.preventDefault();
@@ -41,8 +42,8 @@ export default function OwnerField({ value, onChange }) {
   };
 
   function applyDraft() {
-    if (!draft.nombre.trim()) return setError('Escribe el nombre del propietario.');
-    if (!EMAIL.test(draft.correo.trim())) return setError('Escribe un correo válido para el propietario.');
+    if (!draft.nombre.trim()) return setError(`Escribe el nombre del ${role}.`);
+    if (!EMAIL.test(draft.correo.trim())) return setError(`Escribe un correo válido para el ${role}.`);
     setError('');
     return onChange({ nombre: draft.nombre.trim(), correo: draft.correo.trim().toLowerCase(), telefono: draft.telefono.trim() });
   }
@@ -68,16 +69,16 @@ export default function OwnerField({ value, onChange }) {
       <div className="c-owner">
         <div className="c-property-form__grid">
           <div className="o-field c-property-form__wide">
-            <label className="o-field__label" htmlFor="owner-nombre">Nombre del propietario</label>
-            <input id="owner-nombre" className="o-field__input" autoComplete="off" value={draft.nombre} onKeyDown={noSubmit(applyDraft)} onChange={(e) => setDraft({ ...draft, nombre: e.target.value })} />
+            <label className="o-field__label" htmlFor={`${id}-nombre`}>{`Nombre del ${role}`}</label>
+            <input id={`${id}-nombre`} className="o-field__input" autoComplete="off" value={draft.nombre} onKeyDown={noSubmit(applyDraft)} onChange={(e) => setDraft({ ...draft, nombre: e.target.value })} />
           </div>
           <div className="o-field">
-            <label className="o-field__label" htmlFor="owner-correo">Correo del propietario</label>
-            <input id="owner-correo" type="email" className="o-field__input" autoComplete="off" value={draft.correo} onKeyDown={noSubmit(applyDraft)} onChange={(e) => setDraft({ ...draft, correo: e.target.value })} />
+            <label className="o-field__label" htmlFor={`${id}-correo`}>{`Correo del ${role}`}</label>
+            <input id={`${id}-correo`} type="email" className="o-field__input" autoComplete="off" value={draft.correo} onKeyDown={noSubmit(applyDraft)} onChange={(e) => setDraft({ ...draft, correo: e.target.value })} />
           </div>
           <div className="o-field">
-            <label className="o-field__label" htmlFor="owner-telefono">Teléfono (opcional)</label>
-            <input id="owner-telefono" type="tel" className="o-field__input" autoComplete="off" value={draft.telefono} onKeyDown={noSubmit(applyDraft)} onChange={(e) => setDraft({ ...draft, telefono: e.target.value })} />
+            <label className="o-field__label" htmlFor={`${id}-telefono`}>Teléfono (opcional)</label>
+            <input id={`${id}-telefono`} type="tel" className="o-field__input" autoComplete="off" value={draft.telefono} onKeyDown={noSubmit(applyDraft)} onChange={(e) => setDraft({ ...draft, telefono: e.target.value })} />
           </div>
         </div>
         {error && <p className="o-error" role="alert">{error}</p>}
@@ -85,7 +86,7 @@ export default function OwnerField({ value, onChange }) {
           <button type="button" className="c-owner__link" onClick={() => { setError(''); setMode('search'); }}>
             <Icon name="search" size={14} /> Buscar uno registrado
           </button>
-          <button type="button" className="o-btn o-btn--navy c-owner__use" onClick={applyDraft}>Usar este propietario</button>
+          <button type="button" className="o-btn o-btn--navy c-owner__use" onClick={applyDraft}>{`Usar este ${role}`}</button>
         </div>
       </div>
     );
@@ -94,10 +95,10 @@ export default function OwnerField({ value, onChange }) {
   return (
     <div className="c-owner">
       <div className="o-field">
-        <label className="o-field__label" htmlFor="owner-buscar">Buscar propietario</label>
+        <label className="o-field__label" htmlFor={`${id}-buscar`}>{`Buscar ${role}`}</label>
         <div className="o-field__control">
           <input
-            id="owner-buscar"
+            id={`${id}-buscar`}
             type="search"
             className="o-field__input"
             placeholder="Nombre o correo de un cliente registrado"
@@ -132,13 +133,13 @@ export default function OwnerField({ value, onChange }) {
         type="button"
         className="c-owner__link"
         onClick={() => {
-          // Lo escrito en la búsqueda se aprovecha como nombre o correo del nuevo propietario.
+          // Lo escrito en la búsqueda se aprovecha como nombre o correo de la persona nueva.
           const text = query.trim();
           setDraft({ ...draft, [text.includes('@') ? 'correo' : 'nombre']: text });
           setMode('new');
         }}
       >
-        <Icon name="plus" size={14} /> Registrar nuevo propietario
+        <Icon name="plus" size={14} /> {`Registrar nuevo ${role}`}
       </button>
     </div>
   );

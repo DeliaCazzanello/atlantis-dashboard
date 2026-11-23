@@ -1,0 +1,49 @@
+/* Resumen inteligente: tarjeta con borde azul suave, como en el diseño */
+.c-ai {
+  border-color: var(--color-blue);
+  background: linear-gradient(180deg, var(--color-navy-soft), var(--color-surface) 70%);
+}
+
+.c-ai .o-card__title {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.c-ai .o-card__title svg {
+  color: var(--color-blue);
+}
+
+.c-ai__more {
+  padding: 6px 14px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-pill);
+  background: var(--color-surface);
+  color: var(--color-navy);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+/* Tres líneas a la vista; "Ver más" muestra el texto completo */
+.c-ai__text {
+  display: -webkit-box;
+  margin: 0;
+  overflow: hidden;
+  color: var(--color-ink);
+  font-size: 14px;
+  line-height: 1.6;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+}
+
+.c-ai__text.is-open {
+  display: block;
+}
+
+.c-ai__source {
+  margin: 10px 0 0;
+  color: var(--color-muted);
+  font-size: 12px;
+}

@@ -1,10 +1,15 @@
 // Lógica de negocio pura: no conoce la fuente de datos ni React.
 
 export const formatMoney = (n) => `$${Number(n ?? 0).toLocaleString('de-DE', { maximumFractionDigits: 2 })}`;
+// Monto corto para ejes de gráficos: $1,5 M, $500 mil, $900.
+export const formatMoneyShort = (n) => (n >= 1e6 ? `$${(n / 1e6).toLocaleString('de-DE', { maximumFractionDigits: 1 })} M`
+  : n >= 1e3 ? `$${(n / 1e3).toLocaleString('de-DE', { maximumFractionDigits: 1 })} mil` : formatMoney(n));
+// "1 venta", "2 ventas".
+export const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
 export const formatArea = (n) => `${Number(n ?? 0).toLocaleString('de-DE', { maximumFractionDigits: 2 })} m²`;
 
 // Opciones del formulario de inmuebles (el valor guardado es el mismo texto que se muestra), como en atlantis-web.
-export const PROPERTY_TYPES = ['Apartamento', 'Casa', 'Town House', 'Local', 'Terreno'];
+export const PROPERTY_TYPES = ['Apartamento', 'Casa', 'Town House', 'Local', 'Galpón', 'Terreno'];
 // Sugerencias para inmueble.estatus_legal; el asesor también puede escribir otro.
 export const LEGAL_STATUSES = ['Documentos en regla', 'En trámite', 'Con hipoteca', 'En sucesión'];
 export const ZONES = ['Villa Bolivia', 'Alta Vista', 'Terrazas del Caroní', 'Castillito', 'Villa Betania', 'Unare'];
@@ -41,28 +46,29 @@ export function formatDate(iso) {
 }
 
 // Estados comerciales de inmueble_modalidad.estado_comercial (se guarda el mismo texto que se muestra).
-// El de cierre depende de la operación: una venta termina vendida y un alquiler, alquilado.
-export const COMMERCIAL_STATES = {
-  venta: ['Disponible', 'En negociación', 'Vendido'],
-  alquiler: ['Disponible', 'En negociación', 'Alquilado'],
+// Los cambian las negociaciones (registrar_negociacion) y también se eligen en el formulario del inmueble.
+// "En negociación" queda de cuando el asesor lo elegía a mano.
+const STATUS_KEYS = {
+  Vendido: 'vendido', Alquilado: 'alquilado', Apartado: 'apartado', 'En negociación': 'negociacion', Disponible: 'disponible',
 };
-
-const STATUS_KEYS = { Vendido: 'vendido', Alquilado: 'alquilado', 'En negociación': 'negociacion', Disponible: 'disponible' };
 
 // Estado de la tarjeta: Inactivo si salió del catálogo; si no, el estado más avanzado de sus operaciones
 // (un inmueble vendido se muestra vendido aunque su alquiler siga disponible). Sin coincidencias, Disponible.
 export function propertyStatus({ activo = true, inmueble_modalidad: modalidades = [] }) {
   if (activo === false) return { key: 'inactivo', label: 'Inactivo' };
   const estados = modalidades.map((m) => (m.estado_comercial ?? '').trim().toLowerCase());
-  const label = ['Vendido', 'Alquilado', 'En negociación'].find((e) => estados.includes(e.toLowerCase())) ?? 'Disponible';
+  const label = ['Vendido', 'Alquilado', 'Apartado', 'En negociación'].find((e) => estados.includes(e.toLowerCase())) ?? 'Disponible';
   return { key: STATUS_KEYS[label], label };
 }
+
+// ¿Tiene un alquiler en curso? (el administrador puede terminarlo para volver a ofrecerlo).
+export const isRented = (p) => p.inmueble_modalidad.some((m) => m.tipo_operacion === 'alquiler' && m.estado_comercial === 'Alquilado');
 
 // Suma value(deal) por mes de cierre en los últimos `count` meses hasta `now` (incluido).
 export function monthlySeries(deals, value, { count = 6, now = new Date() } = {}) {
   const buckets = Array.from({ length: count }, (_, i) => {
     const date = new Date(now.getFullYear(), now.getMonth() - (count - 1 - i), 1);
-    return { key: `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}`, label: MONTHS[date.getMonth()], value: 0 };
+    return { key: monthKey(date), label: MONTHS[date.getMonth()], value: 0 };
   });
   for (const deal of deals) {
     const bucket = deal.fecha && buckets.find((b) => deal.fecha.startsWith(b.key));
@@ -85,3 +91,63 @@ export function clientsFromDeals(deals, cartera = []) {
 }
 
 export const initials = (name = '') => name.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0].toUpperCase()).join('');
+
+// Reparto de la comisión de una negociación cerrada (reglas de Atlantis):
+// - Base: venta → porcentaje del precio final (5% por defecto); alquiler → cánones del canon final (2 por defecto).
+// - Con otra inmobiliaria, la comisión se parte a la mitad: una para Atlantis y otra para la otra empresa.
+// - Cada lado reparte su parte: la mitad para la empresa y la otra mitad, en partes iguales, para sus asesores.
+//   (Sin otra inmobiliaria, Atlantis recibe todo y reparte igual: 50% Atlantis, 50% sus asesores.)
+// Se calcula en céntimos; lo que no divide exacto entre los asesores queda para su empresa.
+// Movimientos: ingreso = parte de Atlantis (ladoAtlantis); egreso = lo pagado a sus asesores.
+export function splitCommission({ operacion, precio, tasa, asesores, otraInmobiliaria = false, asesoresExternos = 0 }) {
+  const cents = Math.round(operacion === 'venta' ? precio * tasa : precio * tasa * 100);
+  const otraCents = otraInmobiliaria ? Math.floor(cents / 2) : 0;
+  const side = (total, count) => {
+    const each = count ? Math.floor(total / 2 / count) : 0;
+    return { empresa: (total - each * count) / 100, porAsesor: each / 100 };
+  };
+  const atlantis = side(cents - otraCents, asesores);
+  const otra = side(otraCents, asesoresExternos);
+  return {
+    total: cents / 100,
+    ladoAtlantis: (cents - otraCents) / 100,
+    atlantis: atlantis.empresa,
+    porAsesor: atlantis.porAsesor,
+    asesores: Math.round(atlantis.porAsesor * 100 * asesores) / 100,
+    otraInmobiliaria: otra.empresa,
+    porAsesorExterno: otra.porAsesor,
+  };
+}
+
+// Meses como "2026-11" (el mismo prefijo de las fechas ISO de la base).
+export const monthKey = (date = new Date()) => `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}`;
+const MONTH_NAMES = ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'];
+export const monthLabel = (key) => `${MONTH_NAMES[Number(key.slice(5, 7)) - 1]} ${key.slice(0, 4)}`;
+// Los últimos `count` meses, del actual hacia atrás: [[clave, "Noviembre 2026"]] para un selector.
+export const recentMonths = (count = 12, now = new Date()) => Array.from({ length: count }, (_, i) => {
+  const key = monthKey(new Date(now.getFullYear(), now.getMonth() - i, 1));
+  return [key, monthLabel(key)];
+});
+
+// Negociación de getDeals (admin): su captador y lo pagado a los asesores de Atlantis.
+export const dealCaptador = (deal) => deal.participacion_asesor.find((p) => p.rol === 'captador' && p.id_asesor);
+export const advisorsPaid = (deal) => deal.participacion_asesor
+  .filter((p) => p.id_asesor)
+  .reduce((sum, p) => sum + Number(p.monto_comision ?? 0), 0);
+
+// Primer día del mes "2026-11" (para monthlySeries y para el mes anterior).
+export const monthDate = (key) => new Date(Number(key.slice(0, 4)), Number(key.slice(5, 7)) - 1, 1);
+export const previousMonth = (key) => monthKey(new Date(Number(key.slice(0, 4)), Number(key.slice(5, 7)) - 2, 1));
+// Variación porcentual entera; null si antes era 0 (no hay base para comparar).
+export const percentChange = (now, before) => (before ? Math.round(((now - before) / Math.abs(before)) * 100) : null);
+
+// Flujo de caja de un mes con los movimientos financieros: ingresos brutos, egresos, balance y margen.
+export function cashFlow(movements, key) {
+  const sum = (tipo) => movements
+    .filter((m) => m.tipo === tipo && m.fecha?.startsWith(key))
+    .reduce((total, m) => total + Number(m.monto), 0);
+  const ingresos = sum('ingreso');
+  const egresos = sum('egreso');
+  const balance = ingresos - egresos;
+  return { ingresos, egresos, balance, margen: ingresos ? balance / ingresos : null };
+}

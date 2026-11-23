@@ -33,6 +33,7 @@ test('guarda los datos, actualiza el nombre de la sesión y no pide cambio de co
 
   type(form, 'Enlace de WhatsApp (opcional)', 'https://wa.me/584125550000');
   fireEvent.click(within(form).getByRole('button', { name: 'Guardar cambios' }));
+  fireEvent.click(within(await screen.findByRole('dialog', { name: 'Guardar tus datos' })).getByRole('button', { name: 'Guardar cambios' }));
 
   expect(await screen.findByRole('status')).toHaveTextContent('Tus datos se guardaron.');
   expect(requestEmailChange).not.toHaveBeenCalled();
@@ -54,6 +55,7 @@ test('cambiar contraseña valida que coincidan y usa el correo guardado', async 
 
   type(form, 'Repite la nueva contraseña', 'nueva12');
   fireEvent.click(within(form).getByRole('button', { name: 'Cambiar contraseña' }));
+  fireEvent.click(within(await screen.findByRole('dialog', { name: 'Cambiar contraseña' })).getByRole('button', { name: 'Cambiar contraseña' }));
 
   expect(await screen.findByRole('status')).toHaveTextContent('Tu contraseña se cambió.');
   expect(changePassword).toHaveBeenCalledWith('liobel@atlantis.com', 'vieja1', 'nueva12');

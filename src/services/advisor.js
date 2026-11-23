@@ -18,11 +18,11 @@ export async function getLocations() {
 
 // Inmuebles captados por el asesor (activos e inactivos), con su propietario y sus precios
 // y estado por operación.
-const PROPERTY_FIELDS = 'id, titulo, descripcion, tipo, ubicacion, metros_cuadrados, habitaciones, baños, imagenes, estatus_legal, activo, '
+export const PROPERTY_FIELDS = 'id, id_asesor, titulo, descripcion, tipo, ubicacion, metros_cuadrados, habitaciones, baños, imagenes, estatus_legal, activo, '
   + 'propietario:id_propietario(id, nombre, correo, telefono), '
   + 'inmueble_modalidad(id, tipo_operacion, precio, estado_comercial)';
 
-const toProperty = (row) => ({
+export const toProperty = (row) => ({
   ...row,
   imagenes: Array.isArray(row.imagenes) ? row.imagenes : [],
   foto: cover(row.imagenes),
@@ -132,14 +132,16 @@ export async function setPropertyActive(property, activo) {
   if (!data.length) throw authError('No tienes permiso para cambiar este inmueble.');
 }
 
-// Negociaciones donde participa el asesor, con su comisión, el inmueble y el cliente.
+// Negociaciones cerradas donde participa el asesor, con su comisión, el inmueble y el cliente
+// (los apartados aún no dan comisión y los cancelados nunca la dan).
 // Requiere las políticas de supabase/migrations/*_rls_modulo_asesores.sql.
 export async function getMyDeals(advisorId) {
   const { data, error } = await supabase
     .from('participacion_asesor')
-    .select('id, porcentaje_comision, monto_comision, negociacion(id_inmueble, tipo_operacion, precio_final, '
+    .select('id, porcentaje_comision, monto_comision, negociacion!inner(estado, id_inmueble, tipo_operacion, precio_final, '
       + 'fecha_operacion, cliente:id_cliente(id, nombre, correo, telefono))')
-    .eq('id_asesor', advisorId);
+    .eq('id_asesor', advisorId)
+    .eq('negociacion.estado', 'cerrada');
   if (error) throw error;
   const rows = data.filter((row) => row.negociacion);
 

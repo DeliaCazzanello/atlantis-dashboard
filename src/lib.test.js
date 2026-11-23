@@ -1,4 +1,4 @@
-import { clientsFromDeals, findLocation, formatDate, monthlySeries, propertyStatus, uniqueLocations } from './lib';
+import { cashFlow, clientsFromDeals, splitCommission, findLocation, formatDate, monthlySeries, percentChange, previousMonth, propertyStatus, uniqueLocations } from './lib';
 
 test('las ubicaciones escritas de distinta forma cuentan como una sola', () => {
   const list = uniqueLocations(['Unare', ' las peonias ', 'Las Peonías', 'Las Peonías', null, '', 'Alta  Vista']);
@@ -56,4 +56,34 @@ test('la cartera suma los clientes registrados por el asesor aunque no tengan ne
 test('formatDate no corre el día por zona horaria', () => {
   expect(formatDate('2026-06-15')).toBe('15 Jun 2026');
   expect(formatDate(null)).toBe('En curso');
+});
+
+test('reparto de comisiones según las reglas de venta y alquiler', () => {
+  // Venta solo Atlantis: 5% de 100.000 = 5.000 → 2.500 Atlantis, 2.500 entre 2 asesores.
+  expect(splitCommission({ operacion: 'venta', precio: 100000, tasa: 5, asesores: 2 })).toMatchObject({
+    total: 5000, ladoAtlantis: 5000, atlantis: 2500, porAsesor: 1250, asesores: 2500, otraInmobiliaria: 0,
+  });
+  // Venta con otra inmobiliaria: 2.500 otra (1.250 empresa + 1.250 su asesor), 1.250 Atlantis, 1.250 asesores.
+  expect(splitCommission({
+    operacion: 'venta', precio: 100000, tasa: 5, asesores: 1, otraInmobiliaria: true, asesoresExternos: 1,
+  })).toMatchObject({ ladoAtlantis: 2500, atlantis: 1250, porAsesor: 1250, otraInmobiliaria: 1250, porAsesorExterno: 1250 });
+  // Alquiler con otra inmobiliaria: 2 cánones de 700 → 1 canon para cada empresa; sin asesores externos la otra se queda todo.
+  expect(splitCommission({
+    operacion: 'alquiler', precio: 700, tasa: 2, asesores: 3, otraInmobiliaria: true,
+  })).toMatchObject({ total: 1400, ladoAtlantis: 700, porAsesor: 116.66, atlantis: 350.02, otraInmobiliaria: 700 });
+});
+
+test('flujo de caja del mes: ingresos, egresos, balance y margen', () => {
+  const movements = [
+    { tipo: 'ingreso', monto: '1000', fecha: '2026-11-03' },
+    { tipo: 'ingreso', monto: 500, fecha: '2026-11-20' },
+    { tipo: 'egreso', monto: 300, fecha: '2026-11-21' },
+    { tipo: 'ingreso', monto: 9999, fecha: '2026-10-31' }, // otro mes
+  ];
+  expect(cashFlow(movements, '2026-11')).toEqual({ ingresos: 1500, egresos: 300, balance: 1200, margen: 0.8 });
+  expect(cashFlow(movements, '2026-09')).toEqual({ ingresos: 0, egresos: 0, balance: 0, margen: null });
+  expect(previousMonth('2026-01')).toBe('2025-12');
+  expect(percentChange(118, 100)).toBe(18);
+  expect(percentChange(-50, -100)).toBe(50); // de -100 a -50 mejora
+  expect(percentChange(5, 0)).toBeNull();
 });

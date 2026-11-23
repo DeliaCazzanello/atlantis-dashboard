@@ -13,6 +13,7 @@
   --color-violet: #6d4ae0;
   --color-violet-soft: #efebfd;
   --color-danger: #d93a30;
+  --color-danger-soft: #fdeceb;
   --color-ink: #0e1525;
   --color-text: #1d2433;
   --color-muted: #6b7487;
@@ -182,6 +183,30 @@ textarea {
   grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
 }
 
+.o-grid--charts {
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+}
+
+/* Las tarjetas de gráficos se estiran a la misma altura y su contenido llena el espacio */
+.o-grid--charts > .o-card {
+  display: flex;
+  flex-direction: column;
+}
+
+.o-grid--kpi4 {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 14px;
+}
+
+/* Cuatro indicadores en una fila: cifra un poco más chica para que montos como $1.000.000 quepan */
+.o-grid--kpi4 .o-kpi__value {
+  font-size: clamp(20px, 1.9vw, 30px);
+}
+
+.o-grid--pair {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
 .o-stack {
   display: flex;
   flex-direction: column;
@@ -282,15 +307,19 @@ textarea {
 }
 
 .o-badge--disponible,
+.o-badge--ingreso,
 .o-badge--venta { background: var(--color-success-soft); color: var(--color-success); }
-.o-badge--negociacion { background: var(--color-warning-soft); color: var(--color-warning); }
+.o-badge--negociacion,
+.o-badge--apartado { background: var(--color-warning-soft); color: var(--color-warning); }
 .o-badge--vendido { background: var(--color-navy-soft); color: var(--color-navy); }
 .o-badge--inactivo { background: #eceef3; color: var(--color-muted); }
+.o-badge--egreso { background: var(--color-danger-soft); color: var(--color-danger); }
 .o-badge--alquilado,
 .o-badge--alquiler { background: var(--color-violet-soft); color: var(--color-violet); }
 
 /* Tabla */
 .o-table-wrap {
+  position: relative; /* contiene los textos .u-sr-only (absolutos): si no, ensanchan la página entera */
   overflow-x: auto;
 }
 
@@ -389,6 +418,10 @@ textarea {
   margin-bottom: 24px;
 }
 
+.o-filters--wide {
+  grid-template-columns: repeat(4, minmax(0, 170px)) minmax(200px, 1fr);
+}
+
 .o-field {
   display: flex;
   flex-direction: column;
@@ -478,15 +511,32 @@ select.o-field__input {
 }
 
 @media (max-width: 900px) {
-  .o-grid--kpi { grid-template-columns: minmax(0, 1fr); }
-  .o-filters { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .o-grid--kpi,
+  .o-grid--charts,
+  .o-grid--pair { grid-template-columns: minmax(0, 1fr); }
+  .o-grid--kpi4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .o-filters,
+  .o-filters--wide { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 
 @media (max-width: 480px) {
-  .o-filters { grid-template-columns: 1fr; }
+  .o-grid--kpi4,
+  .o-filters,
+  .o-filters--wide { grid-template-columns: 1fr; }
 }
 
 /* Piezas pequeñas de las páginas */
+.o-table tr.is-inactive td {
+  opacity: 0.55;
+}
+
+.c-head-actions {
+  display: flex;
+  align-items: flex-end;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
 .c-more {
   color: var(--color-blue);
   font-size: 13px;
@@ -628,3 +678,34 @@ select.o-field__input {
   background: var(--color-navy-soft);
   transform: translateX(-2px);
 }
+
+/* Pestañas como píldoras (Movimientos del CEO): la activa en navy */
+.c-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: 20px;
+}
+
+.c-tabs__tab {
+  padding: 8px 16px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-pill);
+  background: var(--color-surface);
+  color: var(--color-navy);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background-color 0.15s, color 0.15s;
+}
+
+.c-tabs__tab[aria-pressed='true'] {
+  border-color: var(--color-navy);
+  background: var(--color-navy);
+  color: #fff;
+}
+
+/* Salidas y entradas del libro mayor */
+.o-table td.c-money--out { color: var(--color-danger); }
+.o-table td.c-money--in { color: var(--color-success); }

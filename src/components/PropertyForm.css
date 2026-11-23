@@ -29,6 +29,11 @@
   text-transform: uppercase;
 }
 
+/* Lo que sigue a la leyenda flotante va debajo, no a su lado (las cajas flex no la rodean) */
+.c-property-form__legend + * {
+  clear: both;
+}
+
 .c-property-form__legend svg {
   color: var(--color-blue);
 }

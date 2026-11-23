@@ -31,9 +31,9 @@ export default function DashboardPage({ user }) {
                 <article className="o-card o-kpi o-kpi--hero">
                   <span className="o-kpi__icon"><Icon name="coins" size={22} /></span>
                   <div>
-                    <p className="o-kpi__label">Comisión acumulada</p>
-                    <p className="o-kpi__value">{formatMoney(closed.reduce((sum, d) => sum + d.comision, 0))}</p>
-                    <p className="o-kpi__hint"><strong>+{formatMoney(thisMonth(earnings))}</strong> este mes</p>
+                    <p className="o-kpi__label">Comisiones del mes</p>
+                    <p className="o-kpi__value">{formatMoney(thisMonth(earnings))}</p>
+                    <p className="o-kpi__hint"><strong>{formatMoney(closed.reduce((sum, d) => sum + d.comision, 0))}</strong> acumulado en total</p>
                   </div>
                 </article>
                 <article className="o-card o-kpi">

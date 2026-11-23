@@ -71,3 +71,21 @@
     padding: 28px 20px;
   }
 }
+
+/* "¿No tienes cuenta? Crear cuenta" debajo del botón */
+.c-login__switch {
+  margin: 0;
+  color: var(--color-muted);
+  font-size: 13px;
+  text-align: center;
+}
+
+.c-login__switch button {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--color-blue);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}

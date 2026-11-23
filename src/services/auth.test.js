@@ -1,5 +1,5 @@
 import supabase from '../supabase/client';
-import { getCachedUser, getSession, login, logout, onSignOut } from './auth';
+import { getCachedUser, getSession, login, logout, onSignOut, signUp } from './auth';
 
 // Cliente de Supabase falso: lo justo para auth.js.
 jest.mock('../supabase/client', () => {
@@ -12,6 +12,7 @@ jest.mock('../supabase/client', () => {
       from: () => query,
       auth: {
         signInWithPassword: jest.fn(),
+        signUp: jest.fn(),
         signOut: jest.fn(async () => ({})),
         getSession: jest.fn(),
         onAuthStateChange: jest.fn(),
@@ -91,4 +92,13 @@ test('si la sesión se cierra en otra pestaña se borra el usuario guardado', ()
   listener('SIGNED_OUT');
   expect(onOut).toHaveBeenCalled();
   expect(getCachedUser()).toBeNull();
+});
+
+test('crear cuenta desde el dashboard marca el origen para que la base la registre como asesor', async () => {
+  supabase.auth.signUp.mockResolvedValue({ data: { user: AUTH_USER, session: null }, error: null });
+  expect(await signUp({ nombre: ' Laura ', telefono: '', correo: ' Laura@Atlantis.com ', password: 'secreta1' })).toBeNull();
+  expect(supabase.auth.signUp).toHaveBeenCalledWith(expect.objectContaining({
+    email: 'laura@atlantis.com',
+    options: expect.objectContaining({ data: { nombre: 'Laura', telefono: '', origen: 'dashboard' } }),
+  }));
 });

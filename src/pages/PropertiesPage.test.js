@@ -3,7 +3,9 @@ import { MemoryRouter } from 'react-router-dom';
 import PropertiesPage from './PropertiesPage';
 import { createProperty, getLocations, getMyProperties, setPropertyActive, updateProperty } from '../services/advisor';
 import { registerClient, searchClients } from '../services/clients';
+import { endRental, getAllProperties, getUsers } from '../services/admin';
 
+jest.mock('../services/admin', () => ({ getAllProperties: jest.fn(), getUsers: jest.fn(), getProperty: jest.fn(), endRental: jest.fn() }));
 jest.mock('../services/advisor', () => ({
   getMyProperties: jest.fn(),
   createProperty: jest.fn(),
@@ -64,7 +66,7 @@ test('registrar inmueble valida, guarda con sus precios y recarga la lista', asy
   type(dialog, 'Ubicación', 'Unare, Puerto Ordaz');
   type(dialog, 'Metros cuadrados (opcional)', '200.57'); // el punto se escribe como coma decimal
   expect(within(dialog).getByLabelText('Metros cuadrados (opcional)')).toHaveValue('200,57');
-  type(dialog, 'Estado del alquiler', 'En negociación');
+  expect(within(dialog).queryByLabelText('Estado del alquiler')).toBeNull(); // lo cambian las negociaciones
 
   // Fotos arrastradas: entran las JPG/PNG/WebP, un PDF no.
   URL.createObjectURL = jest.fn((f) => `blob:${f.name}`);
@@ -92,6 +94,7 @@ test('registrar inmueble valida, guarda con sus precios y recarga la lista', asy
   expect(within(dialog).getByText('Nuevo')).toBeInTheDocument();
 
   fireEvent.click(within(dialog).getByRole('button', { name: 'Registrar inmueble' }));
+  fireEvent.click(within((await screen.findAllByRole('dialog')).at(-1)).getByRole('button', { name: 'Registrar inmueble' })); // confirmación
 
   expect(await screen.findByRole('status')).toHaveTextContent('"Casa en Unare" se registró');
   expect(registerClient).toHaveBeenCalledWith({ nombre: 'Marta Gil', correo: 'marta@gmail.com', telefono: '' });
@@ -105,7 +108,7 @@ test('registrar inmueble valida, guarda con sus precios y recarga la lista', asy
     fotos: [photo, pasted],
     modalidades: [
       { tipo_operacion: 'venta', precio: 120000, estado_comercial: 'Disponible' },
-      { tipo_operacion: 'alquiler', precio: 700, estado_comercial: 'En negociación' },
+      { tipo_operacion: 'alquiler', precio: 700, estado_comercial: 'Disponible' },
     ],
   }));
   expect(getMyProperties).toHaveBeenCalledTimes(2);
@@ -126,8 +129,11 @@ test('si falla el guardado el modal sigue abierto con el error', async () => {
   fireEvent.click(await within(dialog).findByRole('button', { name: /Pedro Ruiz/ }));
   fireEvent.click(within(dialog).getByRole('button', { name: 'Registrar inmueble' }));
 
-  expect(await within(dialog).findByRole('alert')).toHaveTextContent('x.heic');
-  expect(within(dialog).getByRole('button', { name: 'Registrar inmueble' })).toBeEnabled();
+  const confirm = (await screen.findAllByRole('dialog')).at(-1);
+  fireEvent.click(within(confirm).getByRole('button', { name: 'Registrar inmueble' }));
+  expect(await within(confirm).findByRole('alert')).toHaveTextContent('x.heic'); // el error se ve en la confirmación
+  fireEvent.click(within(confirm).getByRole('button', { name: 'Cancelar' }));
+  expect(await within(dialog).findByRole('button', { name: 'Registrar inmueble' })).toBeEnabled(); // el formulario sigue abierto
 });
 
 test('editar abre el formulario con los datos del inmueble y guarda los cambios', async () => {
@@ -147,13 +153,15 @@ test('editar abre el formulario con los datos del inmueble y guarda los cambios'
   expect(within(dialog).getByText('Pedro Ruiz')).toBeInTheDocument();
 
   type(dialog, 'Precio de venta ($)', '110000');
+  fireEvent.change(within(dialog).getByLabelText('Estado comercial (venta)'), { target: { value: 'Vendido' } });
   fireEvent.click(within(dialog).getByRole('button', { name: 'Guardar cambios' }));
+  fireEvent.click(within(await screen.findByRole('dialog', { name: 'Guardar cambios' })).getByRole('button', { name: 'Guardar cambios' }));
 
   expect(await screen.findByRole('status')).toHaveTextContent('Se guardaron los cambios');
   expect(updateProperty).toHaveBeenCalledWith('a1', HOUSE, expect.objectContaining({
     fotos: ['/img/house.jpg'],
     propietario: expect.objectContaining({ correo: 'pedro@gmail.com' }),
-    modalidades: [{ tipo_operacion: 'venta', precio: 110000, estado_comercial: 'Disponible' }],
+    modalidades: [{ tipo_operacion: 'venta', precio: 110000, estado_comercial: 'Vendido' }], // el estado se elige en el formulario
   }));
 });
 
@@ -177,6 +185,30 @@ test('desactivar pide confirmación y un inactivo se puede reactivar sin confirm
 
   fireEvent.click(await screen.findByRole('button', { name: 'Opciones de Casa archivada' }));
   fireEvent.click(screen.getByRole('menuitem', { name: 'Reactivar' }));
+  fireEvent.click(within(await screen.findByRole('dialog', { name: 'Reactivar inmueble' })).getByRole('button', { name: 'Reactivar inmueble' }));
   expect(await screen.findByText(/"Casa archivada" está activo de nuevo/)).toBeInTheDocument();
   expect(setPropertyActive).toHaveBeenLastCalledWith(archived, true);
+});
+
+test('el administrador ve el inventario global y termina un alquiler', async () => {
+  const rented = { ...HOUSE, id_asesor: 'a1', inmueble_modalidad: [{ id: 2, tipo_operacion: 'alquiler', precio: 700, estado_comercial: 'Alquilado' }] };
+  getAllProperties.mockResolvedValue([rented]);
+  getUsers.mockResolvedValue([{ id: 'a1', nombre: 'Ana Asesora', rol: 2, activo: true }]);
+  endRental.mockResolvedValue();
+  render(<MemoryRouter><PropertiesPage user={{ id: 'admin', role: 'admin' }} /></MemoryRouter>);
+
+  expect(await screen.findByRole('heading', { name: /Inventario global/ })).toBeInTheDocument();
+  expect(screen.getByText('Ana Asesora', { selector: 'p' })).toBeInTheDocument(); // asesor captador en la tarjeta
+  fireEvent.click(screen.getByRole('button', { name: 'Opciones de Casa en Unare' }));
+  fireEvent.click(screen.getByRole('menuitem', { name: /Terminar alquiler/ }));
+  fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Terminar alquiler' }));
+  expect(await screen.findByRole('status')).toHaveTextContent('vuelve al catálogo en alquiler');
+  expect(endRental).toHaveBeenCalledWith(7);
+});
+
+test('el asesor no ve la opción de terminar alquiler', async () => {
+  getMyProperties.mockResolvedValue([{ ...HOUSE, inmueble_modalidad: [{ id: 2, tipo_operacion: 'alquiler', precio: 700, estado_comercial: 'Alquilado' }] }]);
+  render(<MemoryRouter><PropertiesPage user={{ id: 'a1', role: 'asesor' }} /></MemoryRouter>);
+  fireEvent.click(await screen.findByRole('button', { name: 'Opciones de Casa en Unare' }));
+  expect(screen.queryByRole('menuitem', { name: /Terminar alquiler/ })).toBeNull();
 });

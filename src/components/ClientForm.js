@@ -35,8 +35,8 @@ export default function ClientForm({ initial, submitLabel = 'Registrar cliente',
       await onSubmit(form);
     } catch (err) {
       setError(err.userMessage ?? 'No se pudo guardar el cliente. Revisa tu conexión e intenta de nuevo.');
-      setSending(false);
     }
+    setSending(false); // también si se canceló la confirmación
   }
 
   return (

@@ -3,12 +3,25 @@ import Icon from './Icon';
 import { initials } from '../lib';
 import './Layout.css';
 
-const NAV = [
-  { label: 'Dashboard', to: '/dashboard', icon: 'grid' },
-  { label: 'Mis inmuebles', to: '/inmuebles', icon: 'home' },
-  { label: 'Mis clientes', to: '/clientes', icon: 'users' },
-  { label: 'Comisiones', to: '/comisiones', icon: 'coins' },
-];
+const NAV = {
+  asesor: [
+    { label: 'Dashboard', to: '/dashboard', icon: 'grid' },
+    { label: 'Mis inmuebles', to: '/inmuebles', icon: 'home' },
+    { label: 'Mis clientes', to: '/clientes', icon: 'users' },
+    { label: 'Comisiones', to: '/comisiones', icon: 'coins' },
+  ],
+  admin: [
+    { label: 'Dashboard', to: '/dashboard', icon: 'grid' },
+    { label: 'Inmuebles', to: '/inmuebles', icon: 'home' },
+    { label: 'Clientes', to: '/clientes', icon: 'users' },
+    { label: 'Perfiles', to: '/perfiles', icon: 'shield' },
+    { label: 'Negociaciones', to: '/negociaciones', icon: 'handshake' },
+    { label: 'Movimientos', to: '/movimientos', icon: 'wallet' },
+  ],
+};
+// El CEO ve lo mismo que el administrador más los reportes gerenciales.
+NAV.ceo = [...NAV.admin, { label: 'Reportes', to: '/reportes', icon: 'trend' }];
+export const ROLE_NAMES = { asesor: 'Asesor inmobiliario', admin: 'Administrador', ceo: 'CEO' };
 
 export default function Layout({ user, onLogout }) {
   return (
@@ -16,7 +29,7 @@ export default function Layout({ user, onLogout }) {
       <aside className="c-sidebar">
         <img className="c-sidebar__logo" src="/img/logo.png" alt="Atlantis Bienes Raíces" />
         <nav className="c-sidebar__nav" aria-label="Principal">
-          {NAV.map((item) => (
+          {NAV[user.role].map((item) => (
             <NavLink key={item.to} to={item.to} className="c-sidebar__link">
               <Icon name={item.icon} size={18} />
               <span>{item.label}</span>
@@ -36,7 +49,7 @@ export default function Layout({ user, onLogout }) {
             <span className="c-topbar__avatar" aria-hidden="true">{initials(user.name)}</span>
             <span className="c-topbar__meta">
               <strong>{user.name}</strong>
-              <span>Asesor inmobiliario</span>
+              <span>{ROLE_NAMES[user.role]}</span>
             </span>
             <Icon name="edit" size={14} />
           </Link>

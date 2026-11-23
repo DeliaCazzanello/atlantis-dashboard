@@ -2,7 +2,9 @@ import { useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import AsyncView from '../components/AsyncView';
 import Icon from '../components/Icon';
+import { ROLE_NAMES } from '../components/Layout';
 import useAsync from '../hooks/useAsync';
+import useConfirm from '../hooks/useConfirm';
 import { initials } from '../lib';
 import { changePassword } from '../services/auth';
 import { getMyProfile, requestEmailChange, updateMyProfile } from '../services/users';
@@ -65,7 +67,8 @@ function Fields({ prefix, fields, form, setForm, type }) {
   );
 }
 
-// Envía un formulario: valida, guarda y muestra el error si falla. onDone recibe el mensaje de éxito.
+// Envía un formulario: valida, guarda y muestra el error si falla. onDone recibe el mensaje de éxito
+// (save devuelve undefined si se canceló la confirmación).
 function useSubmit(validate, save, onDone) {
   const [error, setError] = useState('');
   const [saving, setSaving] = useState(false);
@@ -76,7 +79,8 @@ function useSubmit(validate, save, onDone) {
     if (problem) return;
     setSaving(true);
     try {
-      onDone(await save(form));
+      const message = await save(form);
+      if (message) onDone(message);
     } catch (err) {
       setError(err.userMessage ?? 'No se pudieron guardar los cambios. Revisa tu conexión e intenta de nuevo.');
     }
@@ -95,8 +99,16 @@ function ProfileForms({ user, profile, onUserChange }) {
   });
   const [password, setPassword] = useState({ current: '', next: '', confirm: '' });
   const [notice, setNotice] = useState('');
+  const [ask, confirmDialog] = useConfirm();
 
-  const dataSubmit = useSubmit(validateData, async (form) => {
+  const dataSubmit = useSubmit(validateData, (form) => ask({
+    title: 'Guardar tus datos',
+    message: 'Se actualizarán tus datos de contacto tal como los escribiste. Si cambiaste el correo, te enviaremos enlaces para confirmarlo.',
+    confirmLabel: 'Guardar cambios',
+    action: () => saveData(form),
+  }), setNotice);
+
+  async function saveData(form) {
     // Primero el correo: si ya está en uso, no se guarda nada a medias.
     const emailChanged = form.email.trim().toLowerCase() !== current.email.toLowerCase();
     if (emailChanged) await requestEmailChange(form.email);
@@ -107,14 +119,21 @@ function ProfileForms({ user, profile, onUserChange }) {
     return emailChanged
       ? `Tus datos se guardaron. Para cambiar tu correo a ${form.email.trim()}, confirma el enlace que te enviamos a esa dirección y el que llegó a tu correo actual.`
       : 'Tus datos se guardaron.';
-  }, setNotice);
+  }
 
-  const passwordSubmit = useSubmit(validatePassword, async (form) => {
-    // El correo con el que se inicia sesión es el guardado, no el que se esté editando arriba.
-    await changePassword(current.email, form.current, form.next);
-    setPassword({ current: '', next: '', confirm: '' });
-    return 'Tu contraseña se cambió.';
-  }, setNotice);
+  const passwordSubmit = useSubmit(validatePassword, (form) => ask({
+    title: 'Cambiar contraseña',
+    icon: 'lock',
+    message: 'Tu contraseña actual dejará de funcionar. Usa la nueva la próxima vez que inicies sesión.',
+    confirmLabel: 'Cambiar contraseña',
+    busyLabel: 'Cambiando…',
+    action: async () => {
+      // El correo con el que se inicia sesión es el guardado, no el que se esté editando arriba.
+      await changePassword(current.email, form.current, form.next);
+      setPassword({ current: '', next: '', confirm: '' });
+      return 'Tu contraseña se cambió.';
+    },
+  }), setNotice);
 
   return (
     <>
@@ -123,7 +142,7 @@ function ProfileForms({ user, profile, onUserChange }) {
         <aside className="o-card o-kpi--hero c-profile__summary">
           <span className="c-profile__avatar" aria-hidden="true">{initials(current.name)}</span>
           <h2 className="c-profile__name">{current.name}</h2>
-          <p className="c-profile__role">Asesor inmobiliario</p>
+          <p className="c-profile__role">{ROLE_NAMES[user.role]}</p>
           <ul className="c-profile__contact">
             <li><Icon name="mail" size={15} /> {current.email}</li>
             {current.phone && <li><Icon name="phone" size={15} /> {current.phone}</li>}
@@ -168,6 +187,7 @@ function ProfileForms({ user, profile, onUserChange }) {
           </form>
         </div>
       </div>
+      {confirmDialog}
     </>
   );
 }

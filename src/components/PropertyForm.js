@@ -3,7 +3,7 @@ import SelectField from './SelectField';
 import Icon from './Icon';
 import OwnerField from './OwnerField';
 import LocationField from './LocationField';
-import { COMMERCIAL_STATES, LEGAL_STATUSES, PROPERTY_TYPES } from '../lib';
+import { LEGAL_STATUSES, PROPERTY_TYPES } from '../lib';
 import './PropertyForm.css';
 
 // Formulario de inmuebles de atlantis-web, adaptado al panel. Va dentro de <Modal>.
@@ -15,11 +15,16 @@ const OPERATIONS = [
 ];
 const OPERATION_KEYS = { venta: ['venta'], alquiler: ['alquiler'], ambos: ['venta', 'alquiler'] };
 const PRICE_LABEL = { venta: 'Precio de venta ($)', alquiler: 'Precio de alquiler ($/mes)' };
+// Estado comercial de cada operación: se elige aquí y también lo cambian las negociaciones.
+const STATES = {
+  venta: ['Disponible', 'Apartado', 'Vendido'],
+  alquiler: ['Disponible', 'Apartado', 'Alquilado'],
+};
 
 const METROS_MAX = 99999999.99; // metros_cuadrados es numeric(10, 2)
 const EMPTY = {
   titulo: '', tipo: PROPERTY_TYPES[0], operacion: 'venta', precioVenta: '', precioAlquiler: '',
-  estadoVenta: 'Disponible', estadoAlquiler: 'Disponible', estatusLegal: LEGAL_STATUSES[0],
+  estatusLegal: LEGAL_STATUSES[0], idAsesor: '', estadoVenta: 'Disponible', estadoAlquiler: 'Disponible',
   metros: '', habitaciones: '', banos: '', ubicacion: '', descripcion: '', propietario: null,
 };
 
@@ -46,10 +51,11 @@ export function propertyToForm(p) {
       operacion: venta != null && alquiler != null ? 'ambos' : (alquiler != null ? 'alquiler' : 'venta'),
       precioVenta: text(venta),
       precioAlquiler: text(alquiler),
-      estadoVenta: modalidad('venta')?.estado_comercial || 'Disponible',
-      estadoAlquiler: modalidad('alquiler')?.estado_comercial || 'Disponible',
+      estadoVenta: modalidad('venta')?.estado_comercial ?? 'Disponible',
+      estadoAlquiler: modalidad('alquiler')?.estado_comercial ?? 'Disponible',
       estatusLegal: p.estatus_legal ?? '',
       propietario: p.propietario ?? null,
+      idAsesor: p.id_asesor ?? '',
       metros: text(p.metros_cuadrados).replace('.', ','),
       habitaciones: text(p.habitaciones),
       banos: text(p['baños']),
@@ -61,8 +67,9 @@ export function propertyToForm(p) {
 }
 
 // Validación en el navegador para avisar rápido; la base valida tipos y nulos.
-function validate(form) {
+function validate(form, needsAdvisor) {
   if (!form.titulo.trim()) return 'Escribe un título para el inmueble.';
+  if (needsAdvisor && !form.idAsesor) return 'Elige el asesor captador.';
   if (!form.ubicacion.trim()) return 'Escribe la ubicación.';
   if (!form.estatusLegal.trim()) return 'Escribe el estatus legal del inmueble.';
   if (!form.propietario) return 'Elige el propietario del inmueble o registra uno nuevo.';
@@ -88,6 +95,7 @@ function toPayload(form, images) {
     ubicacion: form.ubicacion.trim(),
     estatus_legal: form.estatusLegal.trim(),
     propietario: form.propietario,
+    ...(form.idAsesor && { id_asesor: form.idAsesor }),
     // Archivos nuevos por comprimir y subir, y URLs de fotos que ya estaban guardadas.
     fotos: images.map((img) => img.file ?? img.url),
     modalidades: OPERATION_KEYS[form.operacion].map((op) => ({
@@ -109,7 +117,8 @@ function Section({ icon, title, children }) {
 
 // initial: { values, images } de propertyToForm para editar; sin él, formulario vacío para registrar.
 // onSubmit(payload) devuelve una promesa; si falla, el formulario muestra el error y sigue abierto.
-export default function PropertyForm({ initial, submitLabel = 'Registrar inmueble', onSubmit, onCancel }) {
+// advisors: [[id, nombre]] de asesores; solo el administrador lo pasa, para elegir el asesor captador.
+export default function PropertyForm({ initial, advisors, submitLabel = 'Registrar inmueble', onSubmit, onCancel }) {
   const [form, setForm] = useState(initial?.values ?? EMPTY);
   const [images, setImages] = useState(initial?.images ?? []); // { file, url }; file null = foto ya guardada
   const [error, setError] = useState('');
@@ -154,7 +163,7 @@ export default function PropertyForm({ initial, submitLabel = 'Registrar inmuebl
 
   async function handleSubmit(e) {
     e.preventDefault();
-    const problem = validate(form);
+    const problem = validate(form, Boolean(advisors));
     setError(problem);
     if (problem) return;
     setSending(true);
@@ -162,8 +171,8 @@ export default function PropertyForm({ initial, submitLabel = 'Registrar inmuebl
       await onSubmit(toPayload(form, images));
     } catch (err) {
       setError(err.userMessage ?? 'No se pudo guardar el inmueble. Revisa tu conexión e intenta de nuevo.');
-      setSending(false);
     }
+    setSending(false); // también si se canceló la confirmación
   }
 
   const textField = (name, label, placeholder, props = {}) => (
@@ -209,6 +218,16 @@ export default function PropertyForm({ initial, submitLabel = 'Registrar inmuebl
             value={form.tipo}
             onChange={(v) => set('tipo', v)}
           />
+          {advisors && (
+            <SelectField
+              id="property-asesor"
+              label="Asesor captador"
+              options={advisors}
+              placeholder="Elige un asesor"
+              value={form.idAsesor}
+              onChange={(v) => set('idAsesor', v)}
+            />
+          )}
           <LocationField id="property-ubicacion" value={form.ubicacion} onChange={(v) => set('ubicacion', v)} />
           {textField('estatusLegal', 'Estatus legal', 'Documentos en regla', { list: 'property-estatus' })}
           <datalist id="property-estatus">
@@ -259,12 +278,18 @@ export default function PropertyForm({ initial, submitLabel = 'Registrar inmuebl
               </div>
               <SelectField
                 id={`property-${stateKey(op)}`}
-                label={op === 'venta' ? 'Estado de la venta' : 'Estado del alquiler'}
-                // Un estado escrito por otro módulo que no esté en la lista se conserva como opción.
-                options={[...new Set([...COMMERCIAL_STATES[op], form[stateKey(op)]])].map((e) => [e, e])}
+                label={`Estado comercial (${op})`}
+                // Un estado viejo (p. ej. "En negociación") se conserva como opción para no perderlo al guardar.
+                options={[...new Set([...STATES[op], form[stateKey(op)]])].map((e) => [e, e])}
                 value={form[stateKey(op)]}
                 onChange={(v) => set(stateKey(op), v)}
               />
+              {/* La devolución la registra la base (trigger de 20261116130000_devolver_apartado.sql). */}
+              {initial?.values[stateKey(op)] === 'Apartado' && form[stateKey(op)] !== 'Apartado' && (
+                <p className="c-property-form__hint c-property-form__wide" role="note">
+                  Al quitar el Apartado de la {op} se cancela el apartado pendiente y se registra un egreso por el monto apartado (la devolución).
+                </p>
+              )}
             </Fragment>
           ))}
         </Section>

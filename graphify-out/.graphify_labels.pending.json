@@ -1,10 +1,13 @@
 {
   "0": "Icon",
   "1": "package.json",
-  "2": "PropertiesPage.js",
+  "2": "lib.js",
   "3": "advisor.js",
   "4": "App.js",
   "5": "PropertyForm.js",
-  "6": "ProfilePage.js",
-  "7": "lib.js"
+  "6": "DealForm.js",
+  "7": "lib.js",
+  "8": "admin.js",
+  "9": "manifest.json",
+  "10": "resumen-ia/index.ts"
 }

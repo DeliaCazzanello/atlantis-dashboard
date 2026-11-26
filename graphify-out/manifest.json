@@ -276,15 +276,15 @@
     "semantic_hash": ""
   },
   "supabase/migrations/20261101170000_clientes_sin_cuenta.sql": {
-    "mtime": 1793581258.1221972,
-    "seen": 1793676534.4032946,
-    "ast_hash": "",
+    "mtime": 1793710153.133325,
+    "seen": 1795735830.3582404,
+    "ast_hash": "f314f4dcb59d2a0a3e1d43f0d3db7633",
     "semantic_hash": ""
   },
   "supabase/migrations/20261102120000_inmuebles_inactivos.sql": {
-    "mtime": 1793619858.2055793,
-    "seen": 1793676534.4033008,
-    "ast_hash": "",
+    "mtime": 1793710153.243851,
+    "seen": 1795735830.3582492,
+    "ast_hash": "f544f50001d251b76d385bafc082544c",
     "semantic_hash": ""
   },
   "supabase/migrations/20261102130000_metros_decimales.sql": {
@@ -477,6 +477,54 @@
     "mtime": 1794608316.2500415,
     "seen": 1795461060.5563588,
     "ast_hash": "bcc53342084fc95440d8115962e6147f",
+    "semantic_hash": ""
+  },
+  "supabase/migrations/20261103120000_usuarios_inactivos.sql": {
+    "mtime": 1793710153.612427,
+    "seen": 1795735830.358273,
+    "ast_hash": "ef82052f000ee51d78015f7e6836c525",
+    "semantic_hash": ""
+  },
+  "supabase/migrations/20261103130000_inmuebles_sin_propietario.sql": {
+    "mtime": 1793710153.7624238,
+    "seen": 1795735830.3582816,
+    "ast_hash": "c22de5fed2e8acd47d77b940c8adee5f",
+    "semantic_hash": ""
+  },
+  "supabase/migrations/20261113120000_modulo_administrador.sql": {
+    "mtime": 1794609724.7782812,
+    "seen": 1795735830.3583016,
+    "ast_hash": "0e544ef42f97733661286b9e07e53728",
+    "semantic_hash": ""
+  },
+  "supabase/migrations/20261113140000_eliminar_usuarios.sql": {
+    "mtime": 1794611193.5633612,
+    "seen": 1795735830.3584616,
+    "ast_hash": "36f83a7e702b0f281f69edef39c378be",
+    "semantic_hash": ""
+  },
+  "supabase/migrations/20261116120000_modulo_ceo.sql": {
+    "mtime": 1794867738.1270154,
+    "seen": 1795735830.3584726,
+    "ast_hash": "d3ece103378b9a39c74bab1c06810b0a",
+    "semantic_hash": ""
+  },
+  "supabase/migrations/20261116130000_devolver_apartado.sql": {
+    "mtime": 1794869194.7862475,
+    "seen": 1795735830.3584788,
+    "ast_hash": "3af2dfe966d9fc6010680605070e66e7",
+    "semantic_hash": ""
+  },
+  "supabase/migrations/20261117120000_registro_asesores.sql": {
+    "mtime": 1794950457.0885289,
+    "seen": 1795735830.3584907,
+    "ast_hash": "9d26a62f1a50d2e2c307cd625191bcbe",
+    "semantic_hash": ""
+  },
+  "vercel.json": {
+    "mtime": 1795731964.6186497,
+    "seen": 1795735830.358498,
+    "ast_hash": "3ce034f37a6661efc8073a99b87d2c87",
     "semantic_hash": ""
   },
   "package-lock.json": {

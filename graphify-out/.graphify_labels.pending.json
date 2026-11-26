@@ -2,12 +2,12 @@
   "0": "Icon",
   "1": "package.json",
   "2": "lib.js",
-  "3": "advisor.js",
+  "3": "Icon",
   "4": "App.js",
   "5": "PropertyForm.js",
   "6": "DealForm.js",
-  "7": "lib.js",
-  "8": "admin.js",
+  "7": "advisor.js",
+  "8": "vercel.json",
   "9": "manifest.json",
   "10": "resumen-ia/index.ts"
 }

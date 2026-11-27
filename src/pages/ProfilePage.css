@@ -157,3 +157,42 @@
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+.c-profile__avatar--photo {
+  object-fit: cover;
+}
+
+/* Foto de perfil (asesores): vista previa y acciones */
+.c-profile__photo {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 18px;
+  padding: 0 18px 4px;
+}
+
+.c-profile__photo-img {
+  flex-shrink: 0;
+  width: 72px;
+  height: 72px;
+  border-radius: 50%;
+  object-fit: cover;
+}
+
+.c-profile__photo-empty {
+  display: grid;
+  place-items: center;
+  background: var(--color-lime-soft);
+  color: var(--color-navy);
+}
+
+.c-profile__photo-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.c-profile__photo-actions label[aria-disabled='true'] {
+  opacity: 0.6;
+  pointer-events: none;
+}

@@ -40,6 +40,11 @@
   box-sizing: border-box;
 }
 
+html {
+  -webkit-text-size-adjust: 100%; /* el celular no agranda por su cuenta los textos que se desbordan */
+  text-size-adjust: 100%;
+}
+
 body {
   margin: 0;
   font-family: var(--font-body);
@@ -392,8 +397,11 @@ textarea {
 
 .o-thumb__meta {
   margin: 0;
+  overflow: hidden;
   color: var(--color-muted);
   font-size: 12px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 /* Avatar con iniciales */
@@ -570,6 +578,16 @@ select.o-field__input {
 
 .c-mini-list__item .o-thumb > div {
   min-width: 0;
+}
+
+/* El bloque de texto cede ancho (y corta con "…") en vez de empujar la insignia fuera de la tarjeta */
+.c-mini-list__item > div:first-child {
+  flex: 1;
+  min-width: 0;
+}
+
+.c-mini-list__item .o-badge {
+  flex-shrink: 0;
 }
 
 .c-contact {

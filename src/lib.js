@@ -64,6 +64,9 @@ export function propertyStatus({ activo = true, inmueble_modalidad: modalidades 
 // ¿Tiene un alquiler en curso? (el administrador puede terminarlo para volver a ofrecerlo).
 export const isRented = (p) => p.inmueble_modalidad.some((m) => m.tipo_operacion === 'alquiler' && m.estado_comercial === 'Alquilado');
 
+// ¿Tiene una operación apartada? (el administrador puede concretar el apartado desde Negociaciones).
+export const isReserved = (p) => p.inmueble_modalidad.some((m) => m.estado_comercial === 'Apartado');
+
 // Suma value(deal) por mes de cierre en los últimos `count` meses hasta `now` (incluido).
 export function monthlySeries(deals, value, { count = 6, now = new Date() } = {}) {
   const buckets = Array.from({ length: count }, (_, i) => {

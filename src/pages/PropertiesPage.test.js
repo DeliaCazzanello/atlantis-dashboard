@@ -1,5 +1,5 @@
 import { fireEvent, render, screen, within } from '@testing-library/react';
-import { MemoryRouter } from 'react-router-dom';
+import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import PropertiesPage from './PropertiesPage';
 import { createProperty, getLocations, getMyProperties, setPropertyActive, updateProperty } from '../services/advisor';
 import { registerClient, searchClients } from '../services/clients';
@@ -211,4 +211,41 @@ test('el asesor no ve la opción de terminar alquiler', async () => {
   render(<MemoryRouter><PropertiesPage user={{ id: 'a1', role: 'asesor' }} /></MemoryRouter>);
   fireEvent.click(await screen.findByRole('button', { name: 'Opciones de Casa en Unare' }));
   expect(screen.queryByRole('menuitem', { name: /Terminar alquiler/ })).toBeNull();
+});
+
+test('"Concretar apartado" solo sale en un inmueble apartado y lleva a Negociaciones', async () => {
+  const reserved = { ...HOUSE, id_asesor: 'a1', inmueble_modalidad: [{ id: 1, tipo_operacion: 'venta', precio: 120000, estado_comercial: 'Apartado' }] };
+  getAllProperties.mockResolvedValue([reserved]);
+  getUsers.mockResolvedValue([{ id: 'a1', nombre: 'Ana Asesora', rol: 2, activo: true }]);
+  render(
+    <MemoryRouter>
+      <PropertiesPage user={{ id: 'admin', role: 'admin' }} />
+      <Routes><Route path="/negociaciones" element={<p>Pantalla de negociaciones</p>} /></Routes>
+    </MemoryRouter>,
+  );
+  fireEvent.click(await screen.findByRole('button', { name: 'Opciones de Casa en Unare' }));
+  fireEvent.click(screen.getByRole('menuitem', { name: /Concretar apartado/ }));
+  expect(await screen.findByText('Pantalla de negociaciones')).toBeInTheDocument();
+});
+
+test('un inmueble apartado ofrece "Cancelar apartado" y lleva a Negociaciones', async () => {
+  getAllProperties.mockResolvedValue([{ ...HOUSE, id_asesor: 'a1', inmueble_modalidad: [{ id: 1, tipo_operacion: 'venta', precio: 120000, estado_comercial: 'Apartado' }] }]);
+  getUsers.mockResolvedValue([]);
+  render(
+    <MemoryRouter>
+      <PropertiesPage user={{ id: 'admin', role: 'admin' }} />
+      <Routes><Route path="/negociaciones" element={<p>Pantalla de negociaciones</p>} /></Routes>
+    </MemoryRouter>,
+  );
+  fireEvent.click(await screen.findByRole('button', { name: 'Opciones de Casa en Unare' }));
+  fireEvent.click(screen.getByRole('menuitem', { name: /Cancelar apartado/ }));
+  expect(await screen.findByText('Pantalla de negociaciones')).toBeInTheDocument();
+});
+
+test('un inmueble disponible no ofrece "Concretar apartado"', async () => {
+  getAllProperties.mockResolvedValue([{ ...HOUSE, id_asesor: 'a1' }]);
+  getUsers.mockResolvedValue([]);
+  render(<MemoryRouter><PropertiesPage user={{ id: 'admin', role: 'admin' }} /></MemoryRouter>);
+  fireEvent.click(await screen.findByRole('button', { name: 'Opciones de Casa en Unare' }));
+  expect(screen.queryByRole('menuitem', { name: /Concretar apartado/ })).toBeNull();
 });

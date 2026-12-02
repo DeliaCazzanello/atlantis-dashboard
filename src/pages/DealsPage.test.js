@@ -1,4 +1,5 @@
 import { fireEvent, render, screen, within } from '@testing-library/react';
+import { MemoryRouter } from 'react-router-dom';
 import DealsPage from './DealsPage';
 import { monthKey } from '../lib';
 import { cancelReservation, getAllProperties, getDeals, getUsers, registerDeal } from '../services/admin';
@@ -41,7 +42,7 @@ beforeEach(() => {
 
 test('registra una venta con otra inmobiliaria y muestra el reparto antes de guardar', async () => {
   getDeals.mockResolvedValue([]);
-  render(<DealsPage />);
+  render(<MemoryRouter><DealsPage /></MemoryRouter>);
 
   fireEvent.click(await screen.findByRole('button', { name: /Registrar negociación/ }));
   const dialog = screen.getByRole('dialog', { name: 'Registrar negociación' });
@@ -91,7 +92,7 @@ test('registra una venta con otra inmobiliaria y muestra el reparto antes de gua
 
 test('un apartado pide su monto y no calcula comisiones', async () => {
   getDeals.mockResolvedValue([]);
-  render(<DealsPage />);
+  render(<MemoryRouter><DealsPage /></MemoryRouter>);
 
   fireEvent.click(await screen.findByRole('button', { name: /Registrar negociación/ }));
   const dialog = screen.getByRole('dialog');
@@ -136,7 +137,7 @@ test('un apartado se cancela con su devolución y cuenta en las cifras del mes',
     participacion_asesor: [{ id_asesor: 'a1', rol: 'captador', monto_comision: 0 }],
   }]);
   cancelReservation.mockResolvedValue();
-  render(<DealsPage />);
+  render(<MemoryRouter><DealsPage /></MemoryRouter>);
 
   const summary = await screen.findByRole('region', { name: 'Resumen del mes' });
   expect(within(summary).getByText('1')).toBeInTheDocument();

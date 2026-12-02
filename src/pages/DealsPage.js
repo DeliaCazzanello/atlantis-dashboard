@@ -1,4 +1,5 @@
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
+import { useLocation, useNavigate } from 'react-router-dom';
 import ActionMenu from '../components/ActionMenu';
 import AsyncView from '../components/AsyncView';
 import ConfirmDialog from '../components/ConfirmDialog';
@@ -26,9 +27,21 @@ export default function DealsPage() {
   const [cancelling, setCancelling] = useState(null);
   const [notice, setNotice] = useState('');
   const [ask, confirmDialog] = useConfirm();
+  const location = useLocation();
+  const navigate = useNavigate();
   const closeCreate = useCallback(() => setCreating(false), []);
   const closeClosing = useCallback(() => setClosing(null), []);
   const closeCancel = useCallback(() => setCancelling(null), []);
+
+  // Desde Inventario ("Concretar apartado" / "Cancelar apartado"): abre el apartado pendiente de ese inmueble.
+  const { concretar, cancelar } = location.state ?? {};
+  useEffect(() => {
+    const id = concretar ?? cancelar;
+    if (!id || !state.data) return;
+    const deal = state.data[0].find((d) => d.estado === 'apartado' && d.id_inmueble === id);
+    if (deal) (concretar ? setClosing : setCancelling)(deal);
+    navigate('.', { replace: true, state: null }); // para que recargar la página no lo reabra
+  }, [concretar, cancelar, state.data]); // eslint-disable-line react-hooks/exhaustive-deps
 
   function done(message) {
     setCreating(false);

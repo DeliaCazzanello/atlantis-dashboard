@@ -1,12 +1,12 @@
 import { useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import ActionMenu from '../components/ActionMenu';
 import AsyncView from '../components/AsyncView';
 import Icon from '../components/Icon';
 import SelectField from '../components/SelectField';
 import useAsync from '../hooks/useAsync';
 import usePropertyActions from '../hooks/usePropertyActions';
-import { formatArea, formatMoney, isRented, propertyStatus } from '../lib';
+import { formatArea, formatMoney, isRented, isReserved, propertyStatus } from '../lib';
 import { getMyProperties } from '../services/advisor';
 import { getAllProperties, getUsers } from '../services/admin';
 import './PropertiesPage.css';
@@ -19,7 +19,7 @@ const STATUS_OPTIONS = [
   ['inactivo', 'Inactivo'],
 ];
 
-function PropertyCard({ property: p, advisorName, onEdit, onDeactivate, onReactivate, onEndRental }) {
+function PropertyCard({ property: p, advisorName, onEdit, onDeactivate, onReactivate, onEndRental, onSettle, onCancelReservation }) {
   const status = propertyStatus(p);
   return (
     <article className={`o-card c-prop ${p.activo === false ? 'is-inactive' : ''}`}>
@@ -32,6 +32,8 @@ function PropertyCard({ property: p, advisorName, onEdit, onDeactivate, onReacti
           label={p.titulo}
           items={[
             { label: 'Editar', icon: 'edit', onSelect: onEdit },
+            ...(onSettle && isReserved(p) ? [{ label: 'Concretar apartado', icon: 'handshake', onSelect: onSettle }] : []),
+            ...(onCancelReservation && isReserved(p) ? [{ label: 'Cancelar apartado', icon: 'close', onSelect: onCancelReservation, danger: true }] : []),
             ...(onEndRental && isRented(p) ? [{ label: 'Terminar alquiler', icon: 'key', onSelect: onEndRental }] : []),
             p.activo === false
               ? { label: 'Reactivar', icon: 'eye', onSelect: onReactivate }
@@ -65,6 +67,7 @@ function PropertyCard({ property: p, advisorName, onEdit, onDeactivate, onReacti
 // Asesor: sus inmuebles. Administrador: el inventario global, con el asesor captador de cada uno.
 export default function PropertiesPage({ user }) {
   const admin = ['admin', 'ceo'].includes(user.role); // administrador o CEO
+  const navigate = useNavigate();
   const [version, setVersion] = useState(0); // sube tras guardar para volver a cargar la lista
   const state = useAsync(
     () => (admin ? Promise.all([getAllProperties(), getUsers()]) : getMyProperties(user.id).then((list) => [list, []])),
@@ -127,6 +130,8 @@ export default function PropertiesPage({ user }) {
                       onDeactivate={() => actions.deactivate(p)}
                       onReactivate={() => actions.reactivate(p)}
                       onEndRental={admin ? () => actions.endRental(p) : undefined}
+                      onSettle={admin ? () => navigate('/negociaciones', { state: { concretar: p.id } }) : undefined}
+                      onCancelReservation={admin ? () => navigate('/negociaciones', { state: { cancelar: p.id } }) : undefined}
                     />
                   ))}
                 </div>

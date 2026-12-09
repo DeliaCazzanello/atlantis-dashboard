@@ -16,9 +16,16 @@ const DEFAULT_RATE = { venta: '5', alquiler: '2' };
 const RATE_LABEL = { venta: 'Comisión (% del precio)', alquiler: 'Comisión (cánones)' };
 const PRICE_LABEL = { venta: 'Precio final', alquiler: 'Canon final (mensual)' };
 const today = () => new Date().toISOString().slice(0, 10);
-const digits = (value) => value.replace(/\D/g, '');
 const decimal = (value) => value.replace(/\./g, ',').replace(/[^\d,]/g, '').match(/^\d*(,\d{0,2})?/)[0];
+// Precio escrito o pegado: "350,50" y "350.50" son decimales; "1.250.000" (puntos de miles) se lee como 1250000.
+const priceText = (value) => decimal(/^\d{1,3}(\.\d{3})+(,\d*)?$/.test(value) ? value.replace(/\./g, '') : value);
 const toNumber = (value) => Number(String(value).replace(',', '.'));
+// Precio con puntos de miles y hasta dos decimales con coma: "350.000,50". Mientras se escribe se ve tal cual (ver editing).
+const money = (value) => {
+  if (!value) return '';
+  const [int, dec] = value.split(',');
+  return Number(int || 0).toLocaleString('de-DE') + (dec === undefined ? '' : `,${dec}`);
+};
 const percent = (part, total) => (total ? Math.round((part / total) * 10000) / 100 : 0);
 
 // Operaciones que se pueden negociar: las Disponibles, si el inmueble no está apartado ni vendido
@@ -40,7 +47,7 @@ function initialForm(reserved, properties) {
     idInmueble: String(reserved.id_inmueble),
     operacion: reserved.tipo_operacion,
     cliente: reserved.cliente ?? null,
-    precio: String(Number(reserved.precio_final)),
+    precio: String(Number(reserved.precio_final)).replace('.', ','),
     fecha: today(),
     tasa: DEFAULT_RATE[reserved.tipo_operacion],
     apartado: '',
@@ -57,7 +64,7 @@ function validate(form, split) {
   if (!form.idInmueble) return 'Elige el inmueble.';
   if (!form.operacion) return 'Elige la operación.';
   if (!form.cliente) return 'Elige el cliente o registra uno nuevo.';
-  if (!Number(form.precio)) return `Escribe el ${PRICE_LABEL[form.operacion].toLowerCase()}.`;
+  if (!toNumber(form.precio)) return `Escribe el ${PRICE_LABEL[form.operacion].toLowerCase()}.`;
   if (!form.fecha) return 'Elige la fecha.';
   if (!form.asesores.length) return 'Agrega al menos un asesor de Atlantis.';
   if (!form.captador) return 'Elige quién es el asesor captador.';
@@ -70,6 +77,7 @@ function validate(form, split) {
 
 export default function DealForm({ reserved, properties, advisors, onSubmit, onCancel }) {
   const [form, setForm] = useState(() => initialForm(reserved, properties));
+  const [editing, setEditing] = useState(false); // precio que se está escribiendo
   const [error, setError] = useState('');
   const [sending, setSending] = useState(false);
   const set = (name, value) => setForm((f) => ({ ...f, [name]: value }));
@@ -78,10 +86,10 @@ export default function DealForm({ reserved, properties, advisors, onSubmit, onC
   const property = properties.find((p) => String(p.id) === form.idInmueble);
   const operations = reserved ? [reserved.tipo_operacion] : (property ? openOperations(property) : []);
   const externos = form.otra ? form.externos.filter((n) => n.trim()) : [];
-  const split = form.estado === 'cerrada' && form.operacion && Number(form.precio) && toNumber(form.tasa)
+  const split = form.estado === 'cerrada' && form.operacion && toNumber(form.precio) && toNumber(form.tasa)
     ? splitCommission({
       operacion: form.operacion,
-      precio: Number(form.precio),
+      precio: toNumber(form.precio),
       tasa: toNumber(form.tasa),
       asesores: form.asesores.length,
       otraInmobiliaria: form.otra,
@@ -101,7 +109,7 @@ export default function DealForm({ reserved, properties, advisors, onSubmit, onC
 
   function chooseOperation(op, p = property, extra = {}) {
     const price = p?.inmueble_modalidad.find((m) => m.tipo_operacion === op)?.precio;
-    setForm((f) => ({ ...f, ...extra, operacion: op, precio: price ? String(Number(price)) : '', tasa: DEFAULT_RATE[op] ?? '' }));
+    setForm((f) => ({ ...f, ...extra, operacion: op, precio: price ? String(Number(price)).replace('.', ',') : '', tasa: DEFAULT_RATE[op] ?? '' }));
   }
 
   function addAdvisor(id) {
@@ -136,7 +144,7 @@ export default function DealForm({ reserved, properties, advisors, onSubmit, onC
       cliente: form.cliente,
       tipo_operacion: form.operacion,
       estado: form.estado,
-      precio_final: Number(form.precio),
+      precio_final: toNumber(form.precio),
       fecha_operacion: form.fecha,
       inmobiliaria_adicional: form.otra ? form.inmobiliaria.trim() : null,
       tasa_comision: closed ? toNumber(form.tasa) : null,
@@ -225,9 +233,11 @@ export default function DealForm({ reserved, properties, advisors, onSubmit, onC
                   <input
                     id="deal-precio"
                     className="o-field__input c-property-form__money"
-                    inputMode="numeric"
-                    value={form.precio ? Number(form.precio).toLocaleString('de-DE') : ''}
-                    onChange={(e) => set('precio', digits(e.target.value))}
+                    inputMode="decimal"
+                    value={editing ? form.precio : money(form.precio)}
+                    onChange={(e) => set('precio', priceText(e.target.value))}
+                    onFocus={() => setEditing(true)}
+                    onBlur={() => setEditing(false)}
                   />
                 </div>
               </div>

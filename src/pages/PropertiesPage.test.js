@@ -62,7 +62,7 @@ test('registrar inmueble valida, guarda con sus precios y recarga la lista', asy
   type(dialog, 'Título', 'Casa en Unare');
   fireEvent.click(within(dialog).getByLabelText('Venta y alquiler'));
   type(dialog, 'Precio de venta ($)', '120.000');
-  type(dialog, 'Precio de alquiler ($/mes)', '700');
+  type(dialog, 'Precio de alquiler ($/mes)', '700,50');
   type(dialog, 'Ubicación', 'Unare, Puerto Ordaz');
   type(dialog, 'Metros cuadrados (opcional)', '200.57'); // el punto se escribe como coma decimal
   expect(within(dialog).getByLabelText('Metros cuadrados (opcional)')).toHaveValue('200,57');
@@ -108,7 +108,7 @@ test('registrar inmueble valida, guarda con sus precios y recarga la lista', asy
     fotos: [photo, pasted],
     modalidades: [
       { tipo_operacion: 'venta', precio: 120000, estado_comercial: 'Disponible' },
-      { tipo_operacion: 'alquiler', precio: 700, estado_comercial: 'Disponible' },
+      { tipo_operacion: 'alquiler', precio: 700.5, estado_comercial: 'Disponible' },
     ],
   }));
   expect(getMyProperties).toHaveBeenCalledTimes(2);

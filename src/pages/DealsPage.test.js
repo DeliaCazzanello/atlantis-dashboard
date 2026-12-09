@@ -40,6 +40,21 @@ beforeEach(() => {
   searchClients.mockResolvedValue([{ id: 'c1', nombre: 'Carla Cliente', correo: 'carla@gmail.com' }]);
 });
 
+test('el precio final acepta centavos con coma o con punto y se guarda como número', async () => {
+  getDeals.mockResolvedValue([]);
+  render(<MemoryRouter><DealsPage /></MemoryRouter>);
+  fireEvent.click(await screen.findByRole('button', { name: /Registrar negociación/ }));
+  const dialog = screen.getByRole('dialog', { name: 'Registrar negociación' });
+  change(dialog, 'Inmueble', '7');
+  change(dialog, 'Precio final', '350,50');
+  expect(within(dialog).getByLabelText('Precio final')).toHaveValue('350,50');
+  expect(within(dialog).getByLabelText('Reparto de la comisión')).toHaveTextContent('$17,53'); // 5 % de 350,5
+  change(dialog, 'Precio final', '350.5');
+  expect(within(dialog).getByLabelText('Precio final')).toHaveValue('350,5');
+  change(dialog, 'Precio final', '1.250.000');
+  expect(within(dialog).getByLabelText('Precio final')).toHaveValue('1.250.000'); // puntos de miles
+});
+
 test('registra una venta con otra inmobiliaria y muestra el reparto antes de guardar', async () => {
   getDeals.mockResolvedValue([]);
   render(<MemoryRouter><DealsPage /></MemoryRouter>);

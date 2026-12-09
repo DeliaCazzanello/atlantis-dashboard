@@ -351,7 +351,7 @@ export default function PropertyForm({ initial, advisors, submitLabel = 'Registr
                 </label>
               </li>
             </ul>
-            <p className="c-property-form__hint">Arrastra las fotos aquí, pégalas con Ctrl+V o haz clic en Agregar. JPG, PNG o WebP; se comprimen al guardar y la primera es la portada.</p>
+            <p className="c-property-form__hint">Toca Agregar para elegir fotos de tu galería o cámara (en computador también puedes arrastrarlas o pegarlas con Ctrl+V). JPG, PNG o WebP; se comprimen al guardar y la primera es la portada.</p>
           </div>
         </Section>
 

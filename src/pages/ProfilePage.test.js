@@ -64,7 +64,7 @@ test('cambiar contraseña valida que coincidan y usa el correo guardado', async 
   expect(within(form).getByLabelText('Contraseña actual')).toHaveValue('');
 });
 
-test('el asesor sube y quita su foto de perfil; el administrador no la tiene', async () => {
+test('el asesor sube y quita su foto de perfil', async () => {
   const url = 'https://x.supabase.co/storage/v1/object/public/perfiles/u1/1.jpg';
   updateMyPhoto.mockResolvedValue(url);
   removeMyPhoto.mockResolvedValue();
@@ -78,8 +78,10 @@ test('el asesor sube y quita su foto de perfil; el administrador no la tiene', a
   expect(removeMyPhoto).toHaveBeenCalledWith('u1', url);
 });
 
-test('un administrador no ve la tarjeta de foto de perfil', async () => {
-  render(<MemoryRouter><ProfilePage user={{ ...USER, role: 'admin' }} onUserChange={jest.fn()} /></MemoryRouter>);
-  expect(await screen.findByRole('form', { name: 'Datos personales' })).toBeInTheDocument();
-  expect(screen.queryByText('Foto de perfil')).toBeNull();
+test('el administrador y el CEO también pueden subir su foto de perfil', async () => {
+  for (const role of ['admin', 'ceo']) {
+    const { unmount } = render(<MemoryRouter><ProfilePage user={{ ...USER, role }} onUserChange={jest.fn()} /></MemoryRouter>);
+    expect(await screen.findByLabelText('Subir foto')).toBeInTheDocument();
+    unmount();
+  }
 });

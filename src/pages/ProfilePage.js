@@ -89,7 +89,7 @@ function useSubmit(validate, save, onDone) {
   return { error, saving, submit };
 }
 
-// Foto de perfil (solo asesores): se reduce en el navegador a un cuadrado pequeño y se guarda al elegirla.
+// Foto de perfil (asesores, administradores y CEO): se reduce en el navegador a un cuadrado pequeño y se guarda al elegirla.
 function PhotoCard({ userId, photo, onChange }) {
   const input = useRef(null);
   const [busy, setBusy] = useState(false);
@@ -141,7 +141,6 @@ function PhotoCard({ userId, photo, onChange }) {
 }
 
 function ProfileForms({ user, profile, onUserChange }) {
-  const canHavePhoto = user.role === 'asesor'; // administradores y CEO no tienen foto de perfil
   const [photo, setPhoto] = useState(profile.photo ?? null);
   const [current, setCurrent] = useState(profile); // datos guardados: la tarjeta de resumen los muestra
   const [data, setData] = useState({
@@ -193,7 +192,7 @@ function ProfileForms({ user, profile, onUserChange }) {
       {notice && <p className="o-notice" role="status">{notice}</p>}
       <div className="c-profile">
         <aside className="o-card o-kpi--hero c-profile__summary">
-          {canHavePhoto && photo
+          {photo
           ? <img className="c-profile__avatar c-profile__avatar--photo" src={photo} alt="" />
           : <span className="c-profile__avatar" aria-hidden="true">{initials(current.name)}</span>}
           <h2 className="c-profile__name">{current.name}</h2>
@@ -211,7 +210,7 @@ function ProfileForms({ user, profile, onUserChange }) {
         </aside>
 
         <div className="c-profile__forms">
-          {canHavePhoto && <PhotoCard userId={user.id} photo={photo} onChange={setPhoto} />}
+          {<PhotoCard userId={user.id} photo={photo} onChange={setPhoto} />}
           <form className="o-card" onSubmit={(e) => dataSubmit.submit(e, data)} noValidate aria-labelledby="profile-data-title">
             <div className="o-card__head">
               <h2 id="profile-data-title" className="o-card__title c-profile__title"><Icon name="users" size={17} /> Datos personales</h2>

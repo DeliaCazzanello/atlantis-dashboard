@@ -4,6 +4,7 @@ import PropertiesPage from './PropertiesPage';
 import PropertyDetailPage from './PropertyDetailPage';
 import { getLocations, getMyProperties, getMyProperty, setPropertyActive } from '../services/advisor';
 import { getMyProfile } from '../services/users';
+import { getProperty, getUsers } from '../services/admin';
 
 jest.mock('../services/admin', () => ({ getAllProperties: jest.fn(), getUsers: jest.fn(), getProperty: jest.fn() }));
 jest.mock('../services/advisor', () => ({
@@ -20,6 +21,7 @@ jest.mock('../services/users', () => ({ getMyProfile: jest.fn() }));
 const USER = { id: 'a1', name: 'Liobel Henríquez' };
 const HOUSE = {
   id: 7,
+  id_asesor: 'a1',
   titulo: 'Casa en Unare',
   descripcion: 'Con piscina y jardín.',
   tipo: 'Casa',
@@ -98,8 +100,20 @@ test('desde el detalle se edita y se desactiva, y recarga el inmueble', async ()
   expect(screen.getByText(/está inactivo/)).toBeInTheDocument();
 });
 
-test('un inmueble que no es del asesor muestra un aviso', async () => {
+test('un inmueble que no existe muestra un aviso', async () => {
   getMyProperty.mockResolvedValue(null);
+  getProperty.mockResolvedValue(null);
   renderApp('/inmuebles/99');
-  expect(await screen.findByText(/no existe o no está en tu cartera/)).toBeInTheDocument();
+  expect(await screen.findByText(/no existe o no está disponible/)).toBeInTheDocument();
+});
+
+test('el inmueble de otro asesor se consulta sin editar y sin datos del propietario', async () => {
+  getMyProperty.mockResolvedValue(null);
+  getProperty.mockResolvedValue({ ...HOUSE, id_asesor: 'a2' });
+  getUsers.mockResolvedValue([{ id: 'a2', nombre: 'Beto Asesor', correo: 'beto@atlantis.com', telefono: null, whatsapp: null, rol: 2 }]);
+  renderApp('/inmuebles/7');
+  expect(await screen.findByRole('heading', { name: 'Casa en Unare', level: 1 })).toBeInTheDocument();
+  expect(screen.getByText('Beto Asesor')).toBeInTheDocument();
+  expect(screen.queryByRole('button', { name: /Editar|Desactivar/ })).toBeNull();
+  expect(screen.queryByText('Pedro Ruiz')).toBeNull();
 });

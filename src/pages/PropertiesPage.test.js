@@ -25,6 +25,7 @@ const type = (dialog, label, value) => fireEvent.change(within(dialog).getByLabe
 
 const HOUSE = {
   id: 7,
+  id_asesor: 'a1',
   titulo: 'Casa en Unare',
   descripcion: 'Con piscina',
   tipo: 'Casa',
@@ -45,6 +46,23 @@ beforeEach(() => {
   registerClient.mockImplementation(async (owner) => ({ cliente: { id: 'nuevo', ...owner }, yaExistia: false }));
   searchClients.mockResolvedValue([OWNER]);
   getLocations.mockResolvedValue([]);
+});
+
+test('el asesor ve en "Todos los inmuebles" los de otros asesores, solo para consultar', async () => {
+  const OTHER = { ...HOUSE, id: 8, id_asesor: 'a2', titulo: 'Quinta en Alta Vista' };
+  getMyProperties.mockResolvedValue([HOUSE]);
+  getAllProperties.mockResolvedValue([HOUSE, OTHER]);
+  getUsers.mockResolvedValue([{ id: 'a1', nombre: 'Ana Asesora', rol: 2, activo: true }, { id: 'a2', nombre: 'Beto Asesor', rol: 2, activo: true }]);
+  render(<MemoryRouter><PropertiesPage user={{ id: 'a1', role: 'asesor' }} /></MemoryRouter>);
+
+  expect(await screen.findByRole('heading', { name: /Mis inmuebles/ })).toBeInTheDocument();
+  expect(screen.queryByText('Quinta en Alta Vista')).toBeNull();
+  fireEvent.click(screen.getByRole('button', { name: 'Todos los inmuebles' }));
+
+  expect(await screen.findByText('Quinta en Alta Vista')).toBeInTheDocument();
+  expect(within(screen.getByText('Quinta en Alta Vista').closest('article')).getByText('Beto Asesor')).toBeInTheDocument(); // su captador
+  expect(screen.getByRole('button', { name: 'Opciones de Casa en Unare' })).toBeInTheDocument(); // el propio se puede editar
+  expect(screen.queryByRole('button', { name: 'Opciones de Quinta en Alta Vista' })).toBeNull(); // el ajeno no
 });
 
 test('registrar inmueble valida, guarda con sus precios y recarga la lista', async () => {

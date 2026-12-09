@@ -60,7 +60,7 @@ function Person({ title, icon, name, role, email, phone, whatsapp }) {
   );
 }
 
-function Detail({ property: p, advisor, actions, eyebrow, admin }) {
+function Detail({ property: p, advisor, actions, eyebrow, admin, readOnly }) {
   const status = propertyStatus(p);
   const inactive = p.activo === false;
   const photos = p.imagenes.length ? p.imagenes : [p.foto];
@@ -83,7 +83,7 @@ function Detail({ property: p, advisor, actions, eyebrow, admin }) {
             <span className={`o-badge o-badge--${status.key}`}>{status.label}</span>
           </p>
         </div>
-        <div className="c-detail__actions">
+        {!readOnly && <div className="c-detail__actions">
           <button type="button" className="o-btn o-btn--navy" onClick={() => actions.edit(p)}>
             <Icon name="edit" size={15} /> Editar
           </button>
@@ -101,7 +101,7 @@ function Detail({ property: p, advisor, actions, eyebrow, admin }) {
               <Icon name="eyeOff" size={15} /> Desactivar
             </button>
           )}
-        </div>
+        </div>}
       </div>
       {actions.notice && <p className="o-notice" role="status">{actions.notice}</p>}
       {inactive && (
@@ -155,7 +155,7 @@ function Detail({ property: p, advisor, actions, eyebrow, admin }) {
               whatsapp={advisor.whatsapp}
             />
           )}
-          {p.propietario && (
+          {p.propietario && !readOnly && (
             <Person
               title="Propietario"
               icon="users"
@@ -168,6 +168,15 @@ function Detail({ property: p, advisor, actions, eyebrow, admin }) {
       </div>
     </>
   );
+}
+
+// Asesor: su inmueble, o el de otro asesor (solo consulta, con ese asesor como contacto).
+async function loadAdvisorView(advisorId, id) {
+  const own = await getMyProperty(advisorId, id);
+  if (own) return [own, await getMyProfile(advisorId).catch(() => null)];
+  const other = await getProperty(id);
+  const owner = other && (await getUsers().catch(() => [])).find((u) => u.id === other.id_asesor);
+  return [other, owner && { name: owner.nombre, email: owner.correo, phone: owner.telefono, whatsapp: owner.whatsapp }];
 }
 
 export default function PropertyDetailPage({ user }) {
@@ -185,7 +194,7 @@ export default function PropertyDetailPage({ user }) {
         const advisors = users.filter((u) => u.rol === 2 && u.activo).map((u) => [u.id, u.nombre]);
         return [property, a && { name: a.nombre, email: a.correo, phone: a.telefono, whatsapp: a.whatsapp }, advisors];
       })
-      : Promise.all([getMyProperty(user.id, id), getMyProfile(user.id).catch(() => null)])),
+      : loadAdvisorView(user.id, id)),
     [user.id, admin, id, version],
   );
   const actions = usePropertyActions(user.id, () => setVersion((v) => v + 1), state.data?.[2]);
@@ -199,9 +208,11 @@ export default function PropertyDetailPage({ user }) {
         <Icon name="arrowLeft" size={16} /> Volver
       </button>
       <AsyncView state={state}>
-        {([property, advisor]) => (property ? <Detail property={property} advisor={advisor} actions={actions} eyebrow={admin ? 'Inventario global' : 'Mis inmuebles'} admin={admin} /> : (
+        {([property, advisor]) => (property ? <Detail property={property} advisor={advisor} actions={actions} admin={admin}
+          readOnly={!admin && property.id_asesor !== user.id}
+          eyebrow={admin ? 'Inventario global' : (property.id_asesor === user.id ? 'Mis inmuebles' : 'Todos los inmuebles')} /> : (
           <p className="o-card o-empty">
-            {admin ? 'Este inmueble no existe.' : 'Este inmueble no existe o no está en tu cartera.'} <Link to="/inmuebles">Ver inmuebles</Link>
+            {admin ? 'Este inmueble no existe.' : 'Este inmueble no existe o no está disponible.'} <Link to="/inmuebles">Ver inmuebles</Link>
           </p>
         ))}
       </AsyncView>

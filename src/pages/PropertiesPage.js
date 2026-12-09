@@ -19,7 +19,7 @@ const STATUS_OPTIONS = [
   ['inactivo', 'Inactivo'],
 ];
 
-function PropertyCard({ property: p, advisorName, onEdit, onDeactivate, onReactivate, onEndRental, onSettle, onCancelReservation }) {
+function PropertyCard({ property: p, advisorName, readOnly, onEdit, onDeactivate, onReactivate, onEndRental, onSettle, onCancelReservation }) {
   const status = propertyStatus(p);
   return (
     <article className={`o-card c-prop ${p.activo === false ? 'is-inactive' : ''}`}>
@@ -27,19 +27,21 @@ function PropertyCard({ property: p, advisorName, onEdit, onDeactivate, onReacti
         <img className="c-prop__img" src={p.foto} alt="" />
         <span className={`o-badge o-badge--${status.key} c-prop__status`}>{status.label}</span>
         {p.tipo && <span className="c-prop__type">{p.tipo}</span>}
-        <ActionMenu
-          className="c-prop__menu"
-          label={p.titulo}
-          items={[
-            { label: 'Editar', icon: 'edit', onSelect: onEdit },
-            ...(onSettle && isReserved(p) ? [{ label: 'Concretar apartado', icon: 'handshake', onSelect: onSettle }] : []),
-            ...(onCancelReservation && isReserved(p) ? [{ label: 'Cancelar apartado', icon: 'close', onSelect: onCancelReservation, danger: true }] : []),
-            ...(onEndRental && isRented(p) ? [{ label: 'Terminar alquiler', icon: 'key', onSelect: onEndRental }] : []),
-            p.activo === false
-              ? { label: 'Reactivar', icon: 'eye', onSelect: onReactivate }
-              : { label: 'Desactivar', icon: 'eyeOff', onSelect: onDeactivate, danger: true },
-          ]}
-        />
+        {!readOnly && (
+          <ActionMenu
+            className="c-prop__menu"
+            label={p.titulo}
+            items={[
+              { label: 'Editar', icon: 'edit', onSelect: onEdit },
+              ...(onSettle && isReserved(p) ? [{ label: 'Concretar apartado', icon: 'handshake', onSelect: onSettle }] : []),
+              ...(onCancelReservation && isReserved(p) ? [{ label: 'Cancelar apartado', icon: 'close', onSelect: onCancelReservation, danger: true }] : []),
+              ...(onEndRental && isRented(p) ? [{ label: 'Terminar alquiler', icon: 'key', onSelect: onEndRental }] : []),
+              p.activo === false
+                ? { label: 'Reactivar', icon: 'eye', onSelect: onReactivate }
+                : { label: 'Desactivar', icon: 'eyeOff', onSelect: onDeactivate, danger: true },
+            ]}
+          />
+        )}
       </div>
       <div className="c-prop__body">
         <ul className="c-prop__prices">
@@ -64,20 +66,23 @@ function PropertyCard({ property: p, advisorName, onEdit, onDeactivate, onReacti
   );
 }
 
-// Asesor: sus inmuebles. Administrador: el inventario global, con el asesor captador de cada uno.
+// Asesor: sus inmuebles, o todos los de Atlantis (los de otros asesores, solo para consultar). Administrador: el inventario global.
 export default function PropertiesPage({ user }) {
   const admin = ['admin', 'ceo'].includes(user.role); // administrador o CEO
   const navigate = useNavigate();
   const [version, setVersion] = useState(0); // sube tras guardar para volver a cargar la lista
+  const [tab, setTab] = useState('mias'); // asesor: 'mias' | 'todos'
+  const all = admin || tab === 'todos'; // vista con los inmuebles de todos los asesores
   const state = useAsync(
-    () => (admin ? Promise.all([getAllProperties(), getUsers()]) : getMyProperties(user.id).then((list) => [list, []])),
-    [user.id, admin, version],
+    () => (all ? Promise.all([getAllProperties(), getUsers()]) : getMyProperties(user.id).then((list) => [list, []])),
+    [user.id, all, version],
   );
   const users = state.data?.[1] ?? [];
   const advisors = users.filter((u) => u.rol === 2 && u.activo).map((u) => [u.id, u.nombre]);
   const actions = usePropertyActions(user.id, () => setVersion((v) => v + 1), admin ? advisors : undefined);
   const [filters, setFilters] = useState({ tipo: '', estado: '', operacion: '', asesor: '', q: '' });
   const set = (key) => (value) => setFilters((f) => ({ ...f, [key]: value }));
+  const selectTab = (key) => { setTab(key); setFilters((f) => ({ ...f, asesor: '' })); };
 
   return (
     <>
@@ -96,20 +101,27 @@ export default function PropertiesPage({ user }) {
             <>
               <div className="o-page-head">
                 <div>
-                  <p className="o-eyebrow">{admin ? 'Inventario' : 'Cartera'}</p>
-                  <h1 className="o-title">{admin ? 'Inventario global' : 'Mis inmuebles'}<span className="o-count">{properties.length}</span></h1>
+                  <p className="o-eyebrow">{admin ? 'Inventario' : (all ? 'Catálogo' : 'Cartera')}</p>
+                  <h1 className="o-title">{admin ? 'Inventario global' : (all ? 'Todos los inmuebles' : 'Mis inmuebles')}<span className="o-count">{properties.length}</span></h1>
                 </div>
                 <button type="button" className="o-btn o-btn--lime" onClick={actions.create}>
                   <Icon name="plus" size={16} strokeWidth={2.5} /> Registrar inmueble
                 </button>
               </div>
               {actions.notice && <p className="o-notice" role="status">{actions.notice}</p>}
+              {!admin && (
+                <div className="c-tabs" role="group" aria-label="Vista">
+                  {[['mias', 'Mis inmuebles'], ['todos', 'Todos los inmuebles']].map(([key, label]) => (
+                    <button key={key} type="button" className="c-tabs__tab" aria-pressed={tab === key} onClick={() => selectTab(key)}>{label}</button>
+                  ))}
+                </div>
+              )}
 
-              <div className={`o-filters ${admin ? 'o-filters--wide' : ''}`}>
+              <div className={`o-filters ${all ? 'o-filters--wide' : ''}`}>
                 <SelectField id="f-tipo" label="Tipo" value={filters.tipo} onChange={set('tipo')} options={types} placeholder="Todos" />
                 <SelectField id="f-estado" label="Estado comercial" value={filters.estado} onChange={set('estado')} options={STATUS_OPTIONS} placeholder="Todos" />
                 <SelectField id="f-op" label="Operación" value={filters.operacion} onChange={set('operacion')} options={[['venta', 'Venta'], ['alquiler', 'Alquiler']]} placeholder="Todos" />
-                {admin && <SelectField id="f-asesor" label="Asesor" value={filters.asesor} onChange={set('asesor')} options={users.filter((u) => u.rol === 2).map((u) => [u.id, u.nombre])} placeholder="Todos" />}
+                {all && <SelectField id="f-asesor" label="Asesor" value={filters.asesor} onChange={set('asesor')} options={users.filter((u) => u.rol === 2).map((u) => [u.id, u.nombre])} placeholder="Todos" />}
                 <div className="o-field">
                   <label className="o-field__label" htmlFor="f-q">Buscar</label>
                   <div className="o-field__control">
@@ -125,7 +137,8 @@ export default function PropertiesPage({ user }) {
                     <PropertyCard
                       key={p.id}
                       property={p}
-                      advisorName={admin ? users.find((u) => u.id === p.id_asesor)?.nombre ?? 'Sin asesor' : undefined}
+                      advisorName={all ? users.find((u) => u.id === p.id_asesor)?.nombre ?? 'Sin asesor' : undefined}
+                      readOnly={!admin && p.id_asesor !== user.id}
                       onEdit={() => actions.edit(p)}
                       onDeactivate={() => actions.deactivate(p)}
                       onReactivate={() => actions.reactivate(p)}
@@ -135,7 +148,7 @@ export default function PropertiesPage({ user }) {
                     />
                   ))}
                 </div>
-              ) : <p className="o-card o-empty">{properties.length ? 'Ningún inmueble coincide con los filtros.' : (admin ? 'Aún no hay inmuebles registrados.' : 'Aún no tienes inmuebles captados.')}</p>}
+              ) : <p className="o-card o-empty">{properties.length ? 'Ningún inmueble coincide con los filtros.' : (all ? 'Aún no hay inmuebles registrados.' : 'Aún no tienes inmuebles captados.')}</p>}
             </>
           );
         }}

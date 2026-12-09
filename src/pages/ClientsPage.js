@@ -85,7 +85,7 @@ export default function ClientsPage({ user }) {
       : `${removing.nombre} tiene negociaciones registradas: se desactivó para conservar el historial.`);
   }
 
-  // "Quitar" solo aplica a quien el asesor registró: un cliente con negociaciones sigue en la cartera por ellas.
+  // "Quitar" solo aplica a quien el asesor registró y no tiene negociaciones: con ellas sigue en la cartera y no hay menú.
   const open = (setter, c) => () => { setNotice(''); setter(c); };
   const menuItems = (c) => (admin
     ? [
@@ -93,7 +93,7 @@ export default function ClientsPage({ user }) {
       // Uno desactivado ya tiene historial (por eso no se borró): eliminarlo de nuevo no cambiaría nada.
       ...(c.activo === false ? [] : [{ label: 'Eliminar cliente', icon: 'trash', danger: true, onSelect: open(setRemoving, c) }]),
     ]
-    : (c.enCartera ? [{ label: 'Quitar de mi cartera', icon: 'trash', danger: true, onSelect: open(setRemoving, c) }] : []));
+    : (c.enCartera && !c.negociaciones ? [{ label: 'Quitar de mi cartera', icon: 'trash', danger: true, onSelect: open(setRemoving, c) }] : []));
 
   return (
     <>
@@ -181,9 +181,7 @@ export default function ClientsPage({ user }) {
             )}
             message={admin
               ? 'Se borra su ficha, su cuenta y lo que solo era suyo (favoritos, búsquedas). Si tiene negociaciones no se borra: se desactiva para conservar el historial.'
-              : (removing.negociaciones
-                ? 'Tiene negociaciones contigo, así que seguirá apareciendo en tu cartera por ellas.'
-                : 'Dejará de aparecer en tu cartera. Su cuenta no se borra y puedes volver a agregarlo con su correo.')}
+              : 'Dejará de aparecer en tu cartera. Su cuenta no se borra y puedes volver a agregarlo con su correo.'}
             confirmLabel={admin ? 'Eliminar cliente' : 'Quitar de mi cartera'}
             busyLabel={admin ? 'Eliminando…' : 'Quitando…'}
             onConfirm={handleRemove}

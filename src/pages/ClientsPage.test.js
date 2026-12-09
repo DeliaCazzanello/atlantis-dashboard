@@ -117,3 +117,10 @@ test('el CEO ve a todos los clientes registrados, también los desactivados', as
   fireEvent.click(screen.getByRole('button', { name: 'Opciones de Sofía Linares' }));
   expect(screen.getAllByRole('menuitem').map((i) => i.textContent.trim())).toEqual(['Editar datos']);
 });
+
+test('un cliente que el asesor registró y ya tiene negociaciones no muestra el menú', async () => {
+  getMyClients.mockResolvedValue([{ ...SOFIA, negociaciones: 1 }]);
+  render(<ClientsPage user={{ id: 'u1' }} />);
+  await screen.findByText('Sofía Linares');
+  expect(screen.queryByRole('button', { name: 'Opciones de Sofía Linares' })).toBeNull();
+});

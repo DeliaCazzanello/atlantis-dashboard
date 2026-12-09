@@ -130,14 +130,15 @@
 }
 
 @media (max-width: 560px) {
+  /* En móvil queda en el centro, con el mismo aire arriba y abajo: el pie no queda pegado al borde ni bajo la insignia de Netlify */
   .c-modal {
-    align-items: end;
-    padding: 0;
+    align-items: center;
+    padding: 64px 16px;
   }
 
-  /* En móvil sale desde abajo como hoja */
   .c-modal__panel {
-    max-height: 92vh;
-    border-radius: 22px 22px 0 0;
+    max-height: calc(100vh - 128px);
+    max-height: calc(100dvh - 128px);
+    border-radius: 22px;
   }
 }

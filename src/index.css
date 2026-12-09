@@ -473,6 +473,21 @@ select.o-field__input {
   cursor: pointer;
 }
 
+/* Fecha: en iOS tiene un ancho propio y se sale del formulario; aquí ocupa el ancho del campo y el texto va a la izquierda */
+input[type="date"].o-field__input {
+  display: block;
+  min-width: 0;
+  max-width: 100%;
+  -webkit-appearance: none;
+  appearance: none;
+  text-align: left;
+}
+
+input[type="date"].o-field__input::-webkit-date-and-time-value {
+  min-width: 0;
+  text-align: left;
+}
+
 .o-field__icon {
   position: absolute;
   top: 50%;

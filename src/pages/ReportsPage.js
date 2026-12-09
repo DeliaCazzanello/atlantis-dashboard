@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import AsyncView from '../components/AsyncView';
 import { CashCharts, ChangeHint } from '../components/Finance';
@@ -185,9 +185,10 @@ function AiSummary({ figures }) {
   const key = JSON.stringify(figures);
   const ai = useAsync(() => getAiSummary(figures), [key]);
   const [open, setOpen] = useState(false);
+  useEffect(() => { if (ai.error) console.error('Resumen IA:', ai.error); }, [ai.error]); // el detalle técnico solo para depurar
   const source = (ai.loading && 'Generando el resumen con IA…')
     || (ai.data && 'Escrito por IA (Gemini) con las cifras del mes. Revísalo antes de compartirlo.')
-    || `Resumen automático con las cifras del mes${ai.error?.userMessage ? ` (la IA no respondió: ${ai.error.userMessage.replace(/\.$/, '')})` : ''}.`;
+    || (ai.error ? 'Resumen generado automáticamente con las cifras del mes porque el servicio de inteligencia artificial no respondió. Intenta de nuevo más tarde.' : 'Resumen automático con las cifras del mes.');
 
   return (
     <section className="o-card c-ai" aria-labelledby="ai-title">

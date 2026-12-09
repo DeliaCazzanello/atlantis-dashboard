@@ -39,7 +39,7 @@ test('muestra balance, cierres y rendimiento; sin IA usa el resumen automático'
   expect(screen.getByRole('row', { name: /Ana Asesora/ })).toHaveTextContent('2$2.800$1.550');
   expect(screen.queryByText('Carla Cliente')).toBeNull();
 
-  expect(await screen.findByText('Resumen automático con las cifras del mes (la IA no respondió: Falta configurar GEMINI_API_KEY).')).toBeInTheDocument();
+  expect(await screen.findByText('Resumen generado automáticamente con las cifras del mes porque el servicio de inteligencia artificial no respondió. Intenta de nuevo más tarde.')).toBeInTheDocument();
   expect(screen.getByText(/el balance fue de \$7\.500/)).toBeInTheDocument();
   // A la IA solo viajan cifras, nunca nombres.
   expect(JSON.stringify(getAiSummary.mock.calls[0][0])).not.toMatch(/Ana|Beto/);

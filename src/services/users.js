@@ -37,7 +37,7 @@ export async function requestEmailChange(email) {
   if (error) throw error;
 }
 
-// Foto de perfil (solo clientes y asesores: la política del bucket "perfiles" lo exige). Una sola por persona:
+// Foto de perfil (todos los roles; la política del bucket "perfiles" solo exige subir a la carpeta propia). Una sola por persona:
 // se sube la nueva con nombre distinto (así el navegador no muestra la vieja en caché) y se borra la anterior.
 const AVATAR_BUCKET = 'perfiles';
 const AVATAR_MARKER = `/object/public/${AVATAR_BUCKET}/`;

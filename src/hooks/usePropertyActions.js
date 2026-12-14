@@ -110,7 +110,7 @@ export default function usePropertyActions(userId, onSaved, advisors) {
       )}
       {editing && (
         <Modal title="Editar inmueble" subtitle={editing.titulo} icon="edit" onClose={closeEdit}>
-          <PropertyForm advisors={advisors} initial={propertyToForm(editing)} submitLabel="Guardar cambios" onSubmit={handleEdit} onCancel={closeEdit} />
+          <PropertyForm advisors={advisors} excludeId={editing.id} initial={propertyToForm(editing)} submitLabel="Guardar cambios" onSubmit={handleEdit} onCancel={closeEdit} />
         </Modal>
       )}
       {deactivating && (

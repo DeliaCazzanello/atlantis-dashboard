@@ -11,6 +11,7 @@ jest.mock('../services/advisor', () => ({
   getMyProperties: jest.fn(),
   getMyProperty: jest.fn(),
   getLocations: jest.fn(),
+  getComparables: async () => [],
   createProperty: jest.fn(),
   updateProperty: jest.fn(),
   setPropertyActive: jest.fn(),

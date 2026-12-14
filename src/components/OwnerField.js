@@ -14,6 +14,7 @@ export default function OwnerField({ value, onChange, role = 'propietario', id =
   const [results, setResults] = useState(null); // null = aún no se busca
   const [draft, setDraft] = useState({ nombre: '', correo: '', telefono: '' });
   const [error, setError] = useState('');
+  const emailOptional = role === 'propietario';
 
   // Busca al dejar de escribir; ignora respuestas de búsquedas anteriores.
   useEffect(() => {
@@ -43,7 +44,14 @@ export default function OwnerField({ value, onChange, role = 'propietario', id =
 
   function applyDraft() {
     if (!draft.nombre.trim()) return setError(`Escribe el nombre del ${role}.`);
-    if (!EMAIL.test(draft.correo.trim())) return setError(`Escribe un correo válido para el ${role}.`);
+    const correo = draft.correo.trim();
+    if (emailOptional) {
+      // Propietario: el teléfono es obligatorio y el correo opcional (si lo escribe, debe ser válido).
+      if (draft.telefono.replace(/\D/g, '').length < 7) return setError(`Escribe el teléfono del ${role}.`);
+      if (correo && !EMAIL.test(correo)) return setError(`Revisa el correo del ${role}.`);
+    } else if (!EMAIL.test(correo)) {
+      return setError(`Escribe un correo válido para el ${role}.`);
+    }
     setError('');
     return onChange({ nombre: draft.nombre.trim(), correo: draft.correo.trim().toLowerCase(), telefono: draft.telefono.trim() });
   }
@@ -57,7 +65,7 @@ export default function OwnerField({ value, onChange, role = 'propietario', id =
             {value.nombre}
             {!value.id && <span className="c-owner__new">Nuevo</span>}
           </p>
-          <p className="o-thumb__meta">{value.correo}{value.telefono ? ` · ${value.telefono}` : ''}</p>
+          <p className="o-thumb__meta">{[value.correo, value.telefono].filter(Boolean).join(' · ')}</p>
         </div>
         <button type="button" className="c-owner__change" onClick={() => onChange(null)}>Cambiar</button>
       </div>
@@ -73,11 +81,11 @@ export default function OwnerField({ value, onChange, role = 'propietario', id =
             <input id={`${id}-nombre`} className="o-field__input" autoComplete="off" value={draft.nombre} onKeyDown={noSubmit(applyDraft)} onChange={(e) => setDraft({ ...draft, nombre: e.target.value })} />
           </div>
           <div className="o-field">
-            <label className="o-field__label" htmlFor={`${id}-correo`}>{`Correo del ${role}`}</label>
+            <label className="o-field__label" htmlFor={`${id}-correo`}>{`Correo del ${role}${emailOptional ? ' (opcional)' : ''}`}</label>
             <input id={`${id}-correo`} type="email" className="o-field__input" autoComplete="off" value={draft.correo} onKeyDown={noSubmit(applyDraft)} onChange={(e) => setDraft({ ...draft, correo: e.target.value })} />
           </div>
           <div className="o-field">
-            <label className="o-field__label" htmlFor={`${id}-telefono`}>Teléfono (opcional)</label>
+            <label className="o-field__label" htmlFor={`${id}-telefono`}>{emailOptional ? 'Teléfono' : 'Teléfono (opcional)'}</label>
             <input id={`${id}-telefono`} type="tel" className="o-field__input" autoComplete="off" value={draft.telefono} onKeyDown={noSubmit(applyDraft)} onChange={(e) => setDraft({ ...draft, telefono: e.target.value })} />
           </div>
         </div>
@@ -120,7 +128,7 @@ export default function OwnerField({ value, onChange, role = 'propietario', id =
                   <span className="o-avatar" aria-hidden="true">{initials(c.nombre)}</span>
                   <span className="c-owner__info">
                     <span className="o-thumb__title">{c.nombre}</span>
-                    <span className="o-thumb__meta">{c.correo}</span>
+                    <span className="o-thumb__meta">{c.correo || c.telefono}</span>
                   </span>
                 </button>
               </li>

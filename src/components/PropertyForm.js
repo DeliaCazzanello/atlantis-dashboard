@@ -1,9 +1,11 @@
-import { Fragment, useEffect, useRef, useState } from 'react';
+import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
 import SelectField from './SelectField';
 import Icon from './Icon';
 import OwnerField from './OwnerField';
 import LocationField from './LocationField';
-import { LEGAL_STATUSES, PROPERTY_TYPES } from '../lib';
+import { LEGAL_STATUSES, PROPERTY_TYPES, estimatePrice, formatMoney, priceVerdict } from '../lib';
+import { getComparables } from '../services/advisor';
+import useAsync from '../hooks/useAsync';
 import './PropertyForm.css';
 
 // Formulario de inmuebles de atlantis-web, adaptado al panel. Va dentro de <Modal>.
@@ -123,15 +125,34 @@ function Section({ icon, title, children }) {
 }
 
 // initial: { values, images } de propertyToForm para editar; sin él, formulario vacío para registrar.
+const VERDICT = { bajo: 'Tu precio está por debajo del rango de mercado.', dentro: 'Tu precio está dentro del rango de mercado.', alto: 'Tu precio está por encima del rango de mercado.' };
+
+// Referencia orientativa bajo el campo de precio; no bloquea nada.
+function PriceEstimate({ estimate, price }) {
+  if (!estimate) return null;
+  const where = estimate.basis === 'zona' ? 'de la misma ubicación' : 'del mismo tipo';
+  return (
+    <p className="c-property-form__hint" role="note">
+      Precio estimado de mercado: {formatMoney(estimate.estimate)} (rango {formatMoney(estimate.low)} – {formatMoney(estimate.high)}),
+      según {estimate.count} inmuebles {where}.{price > 0 && ` ${VERDICT[priceVerdict(price, estimate)]}`}
+    </p>
+  );
+}
+
 // onSubmit(payload) devuelve una promesa; si falla, el formulario muestra el error y sigue abierto.
 // advisors: [[id, nombre]] de asesores; solo el administrador lo pasa, para elegir el asesor captador.
-export default function PropertyForm({ initial, advisors, submitLabel = 'Registrar inmueble', onSubmit, onCancel }) {
+export default function PropertyForm({ initial, advisors, excludeId, submitLabel = 'Registrar inmueble', onSubmit, onCancel }) {
   const [form, setForm] = useState(initial?.values ?? EMPTY);
   const [images, setImages] = useState(initial?.images ?? []); // { file, url }; file null = foto ya guardada
   const [editing, setEditing] = useState(''); // precio que se está escribiendo
   const [error, setError] = useState('');
   const [sending, setSending] = useState(false);
   const set = (name, value) => setForm((f) => ({ ...f, [name]: value }));
+  const comparables = useAsync(getComparables, []).data; // si falla, simplemente no hay estimación
+  const metrosValue = toNumber(form.metros);
+  const estimates = useMemo(() => Object.fromEntries(OPERATION_KEYS[form.operacion].map((op) => [op, comparables
+    ? estimatePrice({ tipo: form.tipo, ubicacion: form.ubicacion, metros: metrosValue, operacion: op, excludeId }, comparables) : null])),
+  [comparables, form.operacion, form.tipo, form.ubicacion, metrosValue, excludeId]);
 
   // Libera las vistas previas que sigan abiertas al cerrar el formulario (las quitadas se liberan al quitarlas).
   const imagesRef = useRef(images);
@@ -285,6 +306,7 @@ export default function PropertyForm({ initial, advisors, submitLabel = 'Registr
                     onBlur={() => setEditing('')}
                   />
                 </div>
+                <PriceEstimate estimate={estimates[op]} price={toNumber(form[priceKey(op)])} />
               </div>
               <SelectField
                 id={`property-${stateKey(op)}`}

@@ -124,6 +124,10 @@
   font-weight: 700;
 }
 
+.c-topbar__avatar--photo {
+  object-fit: cover;
+}
+
 .c-topbar__meta {
   display: flex;
   flex-direction: column;

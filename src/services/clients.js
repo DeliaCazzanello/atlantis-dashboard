@@ -19,7 +19,7 @@ export async function getMyClients(advisorId) {
 // sin cuenta; cuando se registre en atlantis-web con ese correo, su cuenta toma esta ficha.
 // Si el correo ya era de un cliente, no lo duplica: lo agrega a la cartera. Devuelve { cliente, yaExistia }.
 export async function registerClient({ nombre, correo, telefono }) {
-  const email = correo.trim().toLowerCase();
+  const email = (correo ?? '').trim().toLowerCase(); // vacío: propietario sin correo
   const { data, error } = await supabase
     .rpc('registrar_cliente', { p_nombre: nombre.trim(), p_correo: email, p_telefono: telefono?.trim() ?? '' })
     .single();

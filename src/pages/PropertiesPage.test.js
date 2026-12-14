@@ -12,6 +12,7 @@ jest.mock('../services/advisor', () => ({
   updateProperty: jest.fn(),
   setPropertyActive: jest.fn(),
   getLocations: jest.fn(),
+  getComparables: async () => [],
 }));
 
 jest.mock('../services/clients', () => ({
@@ -65,6 +66,19 @@ test('el asesor ve en "Todos los inmuebles" los de otros asesores, solo para con
   expect(screen.queryByRole('button', { name: 'Opciones de Quinta en Alta Vista' })).toBeNull(); // el ajeno no
 });
 
+test('un propietario puede registrarse solo con teléfono, sin correo', async () => {
+  getMyProperties.mockResolvedValue([]);
+  render(<MemoryRouter><PropertiesPage user={{ id: 'a1' }} /></MemoryRouter>);
+  fireEvent.click(await screen.findByRole('button', { name: /Registrar inmueble/ }));
+  const dialog = screen.getByRole('dialog', { name: 'Registrar inmueble' });
+  type(dialog, 'Buscar propietario', 'Luis Pérez');
+  fireEvent.click(within(dialog).getByRole('button', { name: /Registrar nuevo propietario/ }));
+  type(dialog, 'Teléfono', '0414-5551234');
+  fireEvent.click(within(dialog).getByRole('button', { name: 'Usar este propietario' }));
+  expect(within(dialog).getByText('Nuevo')).toBeInTheDocument();
+  expect(within(dialog).getByText('0414-5551234')).toBeInTheDocument();
+});
+
 test('registrar inmueble valida, guarda con sus precios y recarga la lista', async () => {
   getMyProperties.mockResolvedValue([]);
   createProperty.mockResolvedValue();
@@ -107,7 +121,11 @@ test('registrar inmueble valida, guarda con sus precios y recarga la lista', asy
   type(dialog, 'Buscar propietario', 'Marta Gil');
   fireEvent.click(within(dialog).getByRole('button', { name: /Registrar nuevo propietario/ }));
   expect(within(dialog).getByLabelText('Nombre del propietario')).toHaveValue('Marta Gil');
-  type(dialog, 'Correo del propietario', 'Marta@Gmail.com');
+  // El correo es opcional, pero el teléfono es obligatorio.
+  fireEvent.click(within(dialog).getByRole('button', { name: 'Usar este propietario' }));
+  expect(within(dialog).getByText('Escribe el teléfono del propietario.')).toBeInTheDocument();
+  type(dialog, 'Teléfono', '+58 414 123 4567');
+  type(dialog, 'Correo del propietario (opcional)', 'Marta@Gmail.com');
   fireEvent.click(within(dialog).getByRole('button', { name: 'Usar este propietario' }));
   expect(within(dialog).getByText('Nuevo')).toBeInTheDocument();
 
@@ -115,14 +133,14 @@ test('registrar inmueble valida, guarda con sus precios y recarga la lista', asy
   fireEvent.click(within((await screen.findAllByRole('dialog')).at(-1)).getByRole('button', { name: 'Registrar inmueble' })); // confirmación
 
   expect(await screen.findByRole('status')).toHaveTextContent('"Casa en Unare" se registró');
-  expect(registerClient).toHaveBeenCalledWith({ nombre: 'Marta Gil', correo: 'marta@gmail.com', telefono: '' });
+  expect(registerClient).toHaveBeenCalledWith({ nombre: 'Marta Gil', correo: 'marta@gmail.com', telefono: '+58 414 123 4567' });
   expect(screen.queryByRole('dialog')).toBeNull();
   expect(createProperty).toHaveBeenCalledWith('a1', expect.objectContaining({
     titulo: 'Casa en Unare',
     metros_cuadrados: 200.57,
     habitaciones: null,
     estatus_legal: 'Documentos en regla',
-    propietario: { id: 'nuevo', nombre: 'Marta Gil', correo: 'marta@gmail.com', telefono: '' },
+    propietario: { id: 'nuevo', nombre: 'Marta Gil', correo: 'marta@gmail.com', telefono: '+58 414 123 4567' },
     fotos: [photo, pasted],
     modalidades: [
       { tipo_operacion: 'venta', precio: 120000, estado_comercial: 'Disponible' },

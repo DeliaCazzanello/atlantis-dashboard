@@ -167,3 +167,13 @@ export async function getMyDeals(advisorId) {
     })
     .sort(byDate);
 }
+
+// Datos mínimos (sin propietario) de los inmuebles visibles, para estimar el precio de mercado.
+export async function getComparables() {
+  const { data, error } = await supabase
+    .from('inmueble')
+    .select('id, tipo, ubicacion, metros_cuadrados, inmueble_modalidad(tipo_operacion, precio)')
+    .eq('activo', true);
+  if (error) throw error;
+  return data;
+}

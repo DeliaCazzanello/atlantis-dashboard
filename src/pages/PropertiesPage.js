@@ -6,7 +6,7 @@ import Icon from '../components/Icon';
 import SelectField from '../components/SelectField';
 import useAsync from '../hooks/useAsync';
 import usePropertyActions from '../hooks/usePropertyActions';
-import { formatArea, formatMoney, isRented, isReserved, propertyStatus } from '../lib';
+import { formatArea, formatMoney, isRented, isReserved, propertyStatus, isCaptador, captadorName, captadorOf } from '../lib';
 import { getMyProperties } from '../services/advisor';
 import { getAllProperties, getUsers } from '../services/admin';
 import './PropertiesPage.css';
@@ -78,7 +78,7 @@ export default function PropertiesPage({ user }) {
     [user.id, all, version],
   );
   const users = state.data?.[1] ?? [];
-  const advisors = users.filter((u) => u.rol === 2 && u.activo).map((u) => [u.id, u.nombre]);
+  const advisors = users.filter((u) => isCaptador(u) && u.activo).map((u) => [u.id, captadorName(u)]);
   const actions = usePropertyActions(user.id, () => setVersion((v) => v + 1), admin ? advisors : undefined);
   const [filters, setFilters] = useState({ tipo: '', estado: '', operacion: '', asesor: '', q: '' });
   const set = (key) => (value) => setFilters((f) => ({ ...f, [key]: value }));
@@ -121,7 +121,7 @@ export default function PropertiesPage({ user }) {
                 <SelectField id="f-tipo" label="Tipo" value={filters.tipo} onChange={set('tipo')} options={types} placeholder="Todos" />
                 <SelectField id="f-estado" label="Estado comercial" value={filters.estado} onChange={set('estado')} options={STATUS_OPTIONS} placeholder="Todos" />
                 <SelectField id="f-op" label="Operación" value={filters.operacion} onChange={set('operacion')} options={[['venta', 'Venta'], ['alquiler', 'Alquiler']]} placeholder="Todos" />
-                {all && <SelectField id="f-asesor" label="Asesor" value={filters.asesor} onChange={set('asesor')} options={users.filter((u) => u.rol === 2).map((u) => [u.id, u.nombre])} placeholder="Todos" />}
+                {all && <SelectField id="f-asesor" label="Asesor" value={filters.asesor} onChange={set('asesor')} options={users.filter(isCaptador).map((u) => [u.id, captadorName(u)])} placeholder="Todos" />}
                 <div className="o-field">
                   <label className="o-field__label" htmlFor="f-q">Buscar</label>
                   <div className="o-field__control">
@@ -137,7 +137,7 @@ export default function PropertiesPage({ user }) {
                     <PropertyCard
                       key={p.id}
                       property={p}
-                      advisorName={all ? users.find((u) => u.id === p.id_asesor)?.nombre ?? 'Sin asesor' : undefined}
+                      advisorName={all ? captadorOf(users, p.id_asesor) : undefined}
                       readOnly={!admin && p.id_asesor !== user.id}
                       onEdit={() => actions.edit(p)}
                       onDeactivate={() => actions.deactivate(p)}

@@ -210,7 +210,7 @@ function ProfileForms({ user, profile, onUserChange }) {
         </aside>
 
         <div className="c-profile__forms">
-          {<PhotoCard userId={user.id} photo={photo} onChange={setPhoto} />}
+          {<PhotoCard userId={user.id} photo={photo} onChange={(url) => { setPhoto(url); onUserChange({ ...user, photo: url }); }} />}
           <form className="o-card" onSubmit={(e) => dataSubmit.submit(e, data)} noValidate aria-labelledby="profile-data-title">
             <div className="o-card__head">
               <h2 id="profile-data-title" className="o-card__title c-profile__title"><Icon name="users" size={17} /> Datos personales</h2>

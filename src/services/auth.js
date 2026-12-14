@@ -59,7 +59,7 @@ export const isRateLimited = (error) => error?.status === 429 || /rate_limit/.te
 async function toAppUser(authUser) {
   const { data, error } = await supabase
     .from('usuario')
-    .select('nombre, rol')
+    .select('nombre, rol, foto')
     .eq('id', authUser.id)
     .maybeSingle();
   if (error) throw error;
@@ -70,7 +70,7 @@ async function toAppUser(authUser) {
     await supabase.auth.signOut();
     throw authError(INVALID_LOGIN);
   }
-  const user = { id: authUser.id, email: authUser.email, name: data.nombre, role: ROLES[data.rol] };
+  const user = { id: authUser.id, email: authUser.email, name: data.nombre, role: ROLES[data.rol], photo: data.foto };
   saveCachedUser(user);
   return user;
 }

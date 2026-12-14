@@ -4,7 +4,7 @@ import AsyncView from '../components/AsyncView';
 import Icon from '../components/Icon';
 import useAsync from '../hooks/useAsync';
 import usePropertyActions from '../hooks/usePropertyActions';
-import { formatArea, formatMoney, initials, isRented, propertyStatus } from '../lib';
+import { formatArea, formatMoney, initials, isRented, propertyStatus, isCaptador, captadorName } from '../lib';
 import { getMyProperty } from '../services/advisor';
 import { getMyProfile } from '../services/users';
 import { getProperty, getUsers } from '../services/admin';
@@ -149,7 +149,7 @@ function Detail({ property: p, advisor, actions, eyebrow, admin, readOnly }) {
               title="Asesor a cargo"
               icon="key"
               name={advisor.name}
-              role="Asesor inmobiliario"
+              role={advisor.ceo ? 'CEO · Captador del inmueble' : 'Asesor inmobiliario'}
               email={advisor.email}
               phone={advisor.phone}
               whatsapp={advisor.whatsapp}
@@ -176,7 +176,7 @@ async function loadAdvisorView(advisorId, id) {
   if (own) return [own, await getMyProfile(advisorId).catch(() => null)];
   const other = await getProperty(id);
   const owner = other && (await getUsers().catch(() => [])).find((u) => u.id === other.id_asesor);
-  return [other, owner && { name: owner.nombre, email: owner.correo, phone: owner.telefono, whatsapp: owner.whatsapp }];
+  return [other, owner && { name: owner.nombre, ceo: owner.rol === 4, email: owner.correo, phone: owner.telefono, whatsapp: owner.whatsapp }];
 }
 
 export default function PropertyDetailPage({ user }) {
@@ -191,8 +191,8 @@ export default function PropertyDetailPage({ user }) {
     () => (admin
       ? Promise.all([getProperty(id), getUsers()]).then(([property, users]) => {
         const a = users.find((u) => u.id === property?.id_asesor);
-        const advisors = users.filter((u) => u.rol === 2 && u.activo).map((u) => [u.id, u.nombre]);
-        return [property, a && { name: a.nombre, email: a.correo, phone: a.telefono, whatsapp: a.whatsapp }, advisors];
+        const advisors = users.filter((u) => isCaptador(u) && u.activo).map((u) => [u.id, captadorName(u)]);
+        return [property, a && { name: a.nombre, ceo: a.rol === 4, email: a.correo, phone: a.telefono, whatsapp: a.whatsapp }, advisors];
       })
       : loadAdvisorView(user.id, id)),
     [user.id, admin, id, version],

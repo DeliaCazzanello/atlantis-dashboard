@@ -24,6 +24,7 @@ export default function AdminDashboardPage() {
           const month = monthKey();
           const thisMonth = deals.filter((d) => d.estado !== 'cancelada' && d.fecha_operacion?.startsWith(month));
           const active = users.filter((u) => u.activo);
+          const team = active.filter((u) => u.rol !== 1); // usuario también guarda clientes y propietarios (con o sin cuenta): no son del equipo
           const closed = deals.filter((d) => d.estado === 'cerrada').map((d) => ({ ...d, fecha: d.fecha_operacion }));
           const rentals = monthlySeries(closed.filter((d) => d.tipo_operacion === 'alquiler'), () => 1);
           const sales = monthlySeries(closed.filter((d) => d.tipo_operacion === 'venta'), () => 1);
@@ -53,9 +54,11 @@ export default function AdminDashboardPage() {
                 <article className="o-card o-kpi">
                   <span className="o-kpi__icon"><Icon name="users" size={22} /></span>
                   <div>
-                    <p className="o-kpi__label">Usuarios activos</p>
-                    <p className="o-kpi__value">{active.length}</p>
-                    <p className="o-kpi__hint"><strong>{active.filter((u) => u.rol === 2).length}</strong> asesores registrados</p>
+                    <p className="o-kpi__label">Equipo activo</p>
+                    <p className="o-kpi__value">{team.length}</p>
+                    <p className="o-kpi__hint">
+                      <strong>{team.filter((u) => u.rol === 2).length}</strong> asesores · <strong>{team.filter((u) => u.rol === 3).length}</strong> administradores · <strong>{team.filter((u) => u.rol === 4).length}</strong> CEO
+                    </p>
                   </div>
                 </article>
               </section>
